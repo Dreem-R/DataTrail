@@ -1,14 +1,14 @@
 # Replace the GitHub usernames below, then uncomment the lines.
 # GitHub will then request the right reviewer automatically on each PR.
 #
-# /src/datatrail/common/        @dev1 @dev2 @dev3 @dev4
-# /schemas/                     @dev1 @dev2 @dev3 @dev4
-# /src/datatrail/scanner/code/  @dev1
-# /src/datatrail/detectors/     @dev2
-# /src/datatrail/scanner/db/    @dev2
-# /src/datatrail/scanner/logs/  @dev2
-# /src/datatrail/platform/      @dev3
-# /deploy/                      @dev3
-# /rules/                       @dev3
-# /dashboard/                   @dev4
-# /eval/                        @dev4
+# /src/datatrail/common/        @<thomas> @<ruchak> @<dhanvant> @<parthiv>
+# /schemas/                     @<thomas> @<ruchak> @<dhanvant> @<parthiv>
+# /src/datatrail/scanner/code/  @<thomas>
+# /src/datatrail/detectors/     @<ruchak>
+# /src/datatrail/scanner/db/    @<ruchak>
+# /src/datatrail/scanner/logs/  @<ruchak>
+# /src/datatrail/platform/      @<dhanvant>
+# /deploy/                      @<dhanvant>
+# /rules/                       @<dhanvant>
+# /dashboard/                   @<parthiv>
+# /eval/                        @<parthiv>

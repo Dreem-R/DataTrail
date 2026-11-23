@@ -1,6 +1,6 @@
 # Evaluation
 
-Owner: **Dev 4**.
+Owner: **Parthiv**.
 
 - `seed.py` (Week 0): builds a synthetic "demo fintech app" PostgreSQL database with Faker `en_IN`, valid Aadhaar/PAN/GSTIN numbers, and hard negatives (12-digit order IDs, invoice numbers, SKUs).
 - `ground_truth.json`: which column holds which `Element`. This is the answer key for every benchmark.

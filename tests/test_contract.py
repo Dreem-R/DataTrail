@@ -77,5 +77,5 @@ def test_committed_json_schema_is_up_to_date():
 
 
 def test_cli_stub_reports_not_implemented(capsys):
-    assert main(["detect"]) == 2
+    assert main(["scan-db"]) == 2
     assert "not implemented" in capsys.readouterr().err
