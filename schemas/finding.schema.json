@@ -1,0 +1,350 @@
+{
+  "$defs": {
+    "CodeFieldLocation": {
+      "additionalProperties": false,
+      "description": "A personal-data value entering code, e.g. `req.body.email`.",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "kind": {
+          "const": "code_field",
+          "default": "code_field",
+          "title": "Kind",
+          "type": "string"
+        },
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "symbol"
+      ],
+      "title": "CodeFieldLocation",
+      "type": "object"
+    },
+    "CodeSinkLocation": {
+      "additionalProperties": false,
+      "description": "A place where personal data leaves a function: ORM write, logger, HTTP call.",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Host"
+        },
+        "kind": {
+          "const": "code_sink",
+          "default": "code_sink",
+          "title": "Kind",
+          "type": "string"
+        },
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "sink_type": {
+          "$ref": "#/$defs/SinkType"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "symbol",
+        "sink_type"
+      ],
+      "title": "CodeSinkLocation",
+      "type": "object"
+    },
+    "ColumnLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "db": {
+          "title": "Db",
+          "type": "string"
+        },
+        "kind": {
+          "const": "column",
+          "default": "column",
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_name": {
+          "default": "public",
+          "title": "Schema Name",
+          "type": "string"
+        },
+        "table": {
+          "title": "Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "db",
+        "table",
+        "column"
+      ],
+      "title": "ColumnLocation",
+      "type": "object"
+    },
+    "Element": {
+      "enum": [
+        "AADHAAR",
+        "PAN",
+        "GSTIN",
+        "IFSC",
+        "UPI",
+        "MOBILE",
+        "BANK_ACCOUNT",
+        "CARD",
+        "EMAIL",
+        "NAME",
+        "ADDRESS",
+        "PIN_CODE",
+        "DOB",
+        "IP_ADDRESS",
+        "DEVICE_ID"
+      ],
+      "title": "Element",
+      "type": "string"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "matches": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matches"
+        },
+        "name_hint": {
+          "default": false,
+          "title": "Name Hint",
+          "type": "boolean"
+        },
+        "sampled_rows": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sampled Rows"
+        },
+        "validator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Validator"
+        }
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "LogLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "log_file",
+          "default": "log_file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "LogLocation",
+      "type": "object"
+    },
+    "ScannerKind": {
+      "enum": [
+        "db",
+        "code",
+        "log"
+      ],
+      "title": "ScannerKind",
+      "type": "string"
+    },
+    "SinkType": {
+      "enum": [
+        "orm_write",
+        "logger",
+        "http_out",
+        "response"
+      ],
+      "title": "SinkType",
+      "type": "string"
+    },
+    "ValueSignature": {
+      "additionalProperties": false,
+      "description": "MinHash over salted value hashes, used to link columns holding the same values.",
+      "properties": {
+        "minhash": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Minhash",
+          "type": "array"
+        },
+        "salt_id": {
+          "title": "Salt Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "minhash",
+        "salt_id"
+      ],
+      "title": "ValueSignature",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "element": {
+      "$ref": "#/$defs/Element"
+    },
+    "evidence": {
+      "$ref": "#/$defs/Evidence",
+      "default": {
+        "matches": null,
+        "name_hint": false,
+        "sampled_rows": null,
+        "validator": null
+      }
+    },
+    "location": {
+      "discriminator": {
+        "mapping": {
+          "code_field": "#/$defs/CodeFieldLocation",
+          "code_sink": "#/$defs/CodeSinkLocation",
+          "column": "#/$defs/ColumnLocation",
+          "log_file": "#/$defs/LogLocation"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ColumnLocation"
+        },
+        {
+          "$ref": "#/$defs/CodeFieldLocation"
+        },
+        {
+          "$ref": "#/$defs/CodeSinkLocation"
+        },
+        {
+          "$ref": "#/$defs/LogLocation"
+        }
+      ],
+      "title": "Location"
+    },
+    "scan_id": {
+      "format": "uuid",
+      "title": "Scan Id",
+      "type": "string"
+    },
+    "scanner": {
+      "$ref": "#/$defs/ScannerKind"
+    },
+    "scanner_version": {
+      "title": "Scanner Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "value_signature": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ValueSignature"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "scan_id",
+    "scanner",
+    "scanner_version",
+    "element",
+    "confidence",
+    "location"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

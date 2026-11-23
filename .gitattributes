@@ -1,0 +1,7 @@
+# Normalise line endings so Windows and Linux machines produce identical diffs.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.pdf binary
+*.png binary
+*.jpg binary

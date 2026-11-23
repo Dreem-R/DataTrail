@@ -1,0 +1,28 @@
+# Values the DPDP Act 2023 leaves "as may be prescribed".
+# Fill each one from the DPDP Rules 2025 and cite the rule number. Leave null until verified.
+
+breach_notice_to_board:
+  value: null
+  unit: hours
+  cite: null          # Act s.8(6)
+
+grievance_response:
+  value: null
+  unit: days
+  cite: null          # Act s.13(2)
+
+inactivity_erasure_period:
+  value: null
+  unit: years
+  applies_to: null    # classes of Data Fiduciaries the period applies to
+  cite: null          # Act s.8(8)
+
+pre_erasure_notice:
+  value: null
+  unit: hours
+  cite: null          # Act s.8(7)-(8)
+
+log_retention_minimum:
+  value: null
+  unit: years
+  cite: null          # Act s.8(5) safeguards
