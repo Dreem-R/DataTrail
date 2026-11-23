@@ -4,10 +4,10 @@
 
 ## Module
 
-- [ ] detectors / scanner.db / scanner.logs (Dev 2)
-- [ ] scanner.code (Dev 1)
-- [ ] platform / deploy (Dev 3)
-- [ ] dashboard / eval (Dev 4)
+- [ ] detectors / scanner.db / scanner.logs (Ruchak)
+- [ ] scanner.code (Thomas)
+- [ ] platform / deploy (Dhanvant)
+- [ ] dashboard / eval (Parthiv)
 - [ ] shared contract (`src/datatrail/common`, `schemas/`): needs review from all four
 
 ## How I tested it

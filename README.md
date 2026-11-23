@@ -11,15 +11,15 @@ The scanner runs inside your network. Only metadata leaves it: element types, lo
 | Path | What | Owner |
 |---|---|---|
 | `src/datatrail/common/` | Shared contract: `Element` names, `Finding` model | All four |
-| `src/datatrail/detectors/` | Validators (Verhoeff, Luhn, PAN, GSTIN...), column dictionary, NER | Dev 2 |
-| `src/datatrail/scanner/db/` | PostgreSQL/MySQL read-only scanner, sampling, MinHash | Dev 2 |
-| `src/datatrail/scanner/logs/` | Log and file scanner | Dev 2 |
-| `src/datatrail/scanner/code/` | tree-sitter frontends, taint engine, Prisma resolver | Dev 1 |
-| `src/datatrail/platform/` | FastAPI, RQ workers, lineage graph, rule engine | Dev 3 |
-| `rules/` | DPDP rule pack (YAML) and prescribed parameters | Dev 3 |
-| `deploy/` | Docker Compose, Dockerfiles | Dev 3 |
-| `dashboard/` | React (Vite) + Cytoscape.js data map | Dev 4 |
-| `eval/` | Synthetic data, ground-truth labels, benchmarks | Dev 4 |
+| `src/datatrail/detectors/` | Validators (Verhoeff, Luhn, PAN, GSTIN...), column dictionary, NER | Ruchak |
+| `src/datatrail/scanner/db/` | PostgreSQL/MySQL read-only scanner, sampling, MinHash | Ruchak |
+| `src/datatrail/scanner/logs/` | Log and file scanner | Ruchak |
+| `src/datatrail/scanner/code/` | tree-sitter frontends, taint engine, Prisma resolver | Thomas |
+| `src/datatrail/platform/` | FastAPI, RQ workers, lineage graph, rule engine | Dhanvant |
+| `rules/` | DPDP rule pack (YAML) and prescribed parameters | Dhanvant |
+| `deploy/` | Docker Compose, Dockerfiles | Dhanvant |
+| `dashboard/` | React (Vite) + Cytoscape.js data map | Parthiv |
+| `eval/` | Synthetic data, ground-truth labels, benchmarks | Parthiv |
 | `schemas/` | JSON Schema generated from the `Finding` model | All four |
 | `docs/adr/` | Architecture decision records | All four |
 

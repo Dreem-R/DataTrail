@@ -2,7 +2,7 @@
 
 DPDP data discovery and lineage: find personal data in code, databases and logs, join it into one graph, and check the graph against a DPDP rule pack.
 
-- **Team:** D1 Code analysis · D2 Detection & data stores · D3 Platform · D4 Product & evaluation
+- **Team:** Thomas (code analysis) · Ruchak (detection & data stores) · Dhanvant (platform) · Parthiv (product & evaluation)
 - **Calendar:** Week 0 (now) → W1 starts **Mon 14 Dec 2026** → W22 ends **Sun 16 May 2027**
 - **Legal anchor:** DPDP Act 2023 (`act_doc.pdf`), plus the DPDP Rules 2025, which we still need to download. Main obligations apply from **13 May 2027**.
 
@@ -31,13 +31,13 @@ Goal: on 14 Dec everyone can code against a shared repo, a shared schema and sha
 |---|---|---|
 | All | Repo layout (§6), branch protection, PR template, CODEOWNERS, pre-commit (ruff, black, eslint, prettier) | First PR merged through review |
 | All | Read Act Ch. II–III (s.4–15) and the Schedule; download the **DPDP Rules 2025** | Each person can explain s.8(5), 8(7), 11, 12 and 16 |
-| D3 | `docker compose up` brings up Postgres + Redis + FastAPI `/health`; GitHub Actions CI runs pytest | CI green on `main` |
-| D3 + all | Draft `schemas/scan-result.schema.json` v0 and graph node/edge tables | Reviewed and merged by all four |
-| D2 | Spike: Verhoeff (Aadhaar), PAN, GSTIN check character, Luhn, all with unit tests | `pytest detectors/` passes ≥40 cases |
-| D1 | Spike: tree-sitter parses one Express route and prints every `req.body.*` / `req.query.*` access | Script runs on a real repo |
-| D4 | Synthetic data generator: Faker `en_IN` + valid Aadhaar/PAN/GSTIN + hard negatives (12-digit order IDs, invoice numbers) | `make seed` fills a Postgres DB with ground truth saved alongside |
-| D4 | Shortlist 10 open-source Express + Prisma apps; pick 3 to seed | List in `eval/apps.md` with licence and LOC |
-| D4 | Line up 3–5 startup engineers for interviews in W1–2 | Names and dates fixed |
+| Dhanvant | `docker compose up` brings up Postgres + Redis + FastAPI `/health`; GitHub Actions CI runs pytest | CI green on `main` |
+| Dhanvant + all | Draft `schemas/scan-result.schema.json` v0 and graph node/edge tables | Reviewed and merged by all four |
+| Ruchak | Spike: Verhoeff (Aadhaar), PAN, GSTIN check character, Luhn, all with unit tests | `pytest detectors/` passes ≥40 cases |
+| Thomas | Spike: tree-sitter parses one Express route and prints every `req.body.*` / `req.query.*` access | Script runs on a real repo |
+| Parthiv | Synthetic data generator: Faker `en_IN` + valid Aadhaar/PAN/GSTIN + hard negatives (12-digit order IDs, invoice numbers) | `make seed` fills a Postgres DB with ground truth saved alongside |
+| Parthiv | Shortlist 10 open-source Express + Prisma apps; pick 3 to seed | List in `eval/apps.md` with licence and LOC |
+| Parthiv | Line up 3–5 startup engineers for interviews in W1–2 | Names and dates fixed |
 
 ---
 
@@ -128,19 +128,19 @@ message: "{element} reaches log {to.ref} via {path}"
 
 ### Phase 1 — Research & requirements (W1–2 · 14–27 Dec)
 - **All:** read the Rules; extract every "as may be prescribed" item into `rules/params.yaml` with citations.
-- **D4:** 3–5 interviews (questions: Where is PII? Who asks for it? Do you log request bodies?). Freeze 10 ground-truth apps.
-- **D1:** inventory of Express patterns in the 10 apps (`req.body`, destructuring, `prisma.x.create`, `winston`/`pino`, `axios`/`fetch`).
-- **D2:** finish all 12 validators with tests; column-name dictionary v1 (English + Hinglish).
-- **D3:** auth stub, job model (`scan → findings → graph`), RQ worker skeleton.
+- **Parthiv:** 3–5 interviews (questions: Where is PII? Who asks for it? Do you log request bodies?). Freeze 10 ground-truth apps.
+- **Thomas:** inventory of Express patterns in the 10 apps (`req.body`, destructuring, `prisma.x.create`, `winston`/`pino`, `axios`/`fetch`).
+- **Ruchak:** finish all 12 validators with tests; column-name dictionary v1 (English + Hinglish).
+- **Dhanvant:** auth stub, job model (`scan → findings → graph`), RQ worker skeleton.
 
 ### Phase 2 — Architecture & design (W3–4 · 28 Dec–10 Jan)
 - Freeze §2 schemas (v1) and the labelling guide (what counts as PII per element and per location).
-- **D4:** label ground truth for the 3 seeded apps; write the threat model for DataTrail itself (it sees the customer's most sensitive data).
-- **D1:** def-use design over tree-sitter ASTs; decide the worklist and the format of function summaries.
-- **D3:** graph tables and rule-engine design (YAML → SQL recursive CTE).
+- **Parthiv:** label ground truth for the 3 seeded apps; write the threat model for DataTrail itself (it sees the customer's most sensitive data).
+- **Thomas:** def-use design over tree-sitter ASTs; decide the worklist and the format of function summaries.
+- **Dhanvant:** graph tables and rule-engine design (YAML → SQL recursive CTE).
 
 ### Phase 3 — MVP (W5–8 · 11 Jan–7 Feb)
-| Week | D1 Code | D2 Detection | D3 Platform | D4 Product |
+| Week | Thomas · code | Ruchak · detection | Dhanvant · platform | Parthiv · product |
 |---|---|---|---|---|
 | W5 | Sources: request fields | PG connector (read-only role), sampling | Ingest API for findings | Dashboard shell (Vite + React) |
 | W6 | Intra-procedural taint → ORM sinks | Confidence scoring, name hints | Store findings, scan history | Inventory table + filters |
@@ -150,18 +150,18 @@ message: "{element} reaches log {to.ref} via {path}"
 **🚦 Gate W8 (7 Feb):** scan a seeded app's DB + code and show the inventory in the UI with no raw values stored. Target column-detection F1 ≥ 0.85 on seeded data.
 
 ### Phase 4 — Integration ⚠ high risk (W9–12 · 8 Feb–7 Mar)
-- **D1:** code field → Prisma model → physical column edges; one level of interprocedural flow via function summaries.
-- **D2:** MinHash over salted hashes (`datasketch`) for column↔column edges; log scanner with an Aho–Corasick prefilter.
-- **D3:** lineage builder; rule engine running the 6 High rules first.
-- **D4:** Cytoscape graph view; lineage ground truth for the 3 apps.
+- **Thomas:** code field → Prisma model → physical column edges; one level of interprocedural flow via function summaries.
+- **Ruchak:** MinHash over salted hashes (`datasketch`) for column↔column edges; log scanner with an Aho–Corasick prefilter.
+- **Dhanvant:** lineage builder; rule engine running the 6 High rules first.
+- **Parthiv:** Cytoscape graph view; lineage ground truth for the 3 apps.
 
 **🚦 Gate W12 (7 Mar):** lineage edges correct on 3 seeded apps (edge precision ≥ 0.8). If this fails, cut interprocedural flow and the second language. Do not cut evaluation.
 
 ### Phase 5 — Advanced features (W13–15 · 8–28 Mar)
-- **D1:** GitHub Action "privacy diff": new flows and new elements per PR.
-- **D3:** rights-request planner (email or phone → SELECT/DELETE plan + processor list, dry run only); retention checker.
-- **D2:** remaining rules (`RET-*`, `PROC-*`, `CHILD-*`); MySQL if not done.
-- **D4:** reports for findings and the s.11 "who has my data" answer.
+- **Thomas:** GitHub Action "privacy diff": new flows and new elements per PR.
+- **Dhanvant:** rights-request planner (email or phone → SELECT/DELETE plan + processor list, dry run only); retention checker.
+- **Ruchak:** remaining rules (`RET-*`, `PROC-*`, `CHILD-*`); MySQL if not done.
+- **Parthiv:** reports for findings and the s.11 "who has my data" answer.
 - Python/FastAPI frontend **only if** Gate W12 passed on time.
 
 ### Phase 6 — Testing & evaluation (W16–18 · 29 Mar–18 Apr)
@@ -188,15 +188,15 @@ message: "{element} reaches log {to.ref} via {path}"
 ```
 src/datatrail/
   common/        # shared contract: Element names, Finding model (all four review)
-  detectors/     # D2: validators, dictionaries, NER
+  detectors/     # Ruchak: validators, dictionaries, NER
   scanner/
-    code/        # D1: tree-sitter frontends, taint engine, prisma resolver
-    db/          # D2: connectors, sampler
-    logs/        # D2
-  platform/      # D3: FastAPI, RQ workers, lineage builder, rule engine
+    code/        # Thomas: tree-sitter frontends, taint engine, prisma resolver
+    db/          # Ruchak: connectors, sampler
+    logs/        # Ruchak
+  platform/      # Dhanvant: FastAPI, RQ workers, lineage builder, rule engine
 rules/           # YAML rule pack + params.yaml (Rules citations)
-dashboard/       # D4: React + Cytoscape
-eval/            # D4: apps.md, labels/, benchmark scripts
+dashboard/       # Parthiv: React + Cytoscape
+eval/            # Parthiv: apps.md, labels/, benchmark scripts
 schemas/         # JSON schema generated from the Finding model
 deploy/          # docker-compose, Dockerfiles
 docs/adr/        # design decisions
