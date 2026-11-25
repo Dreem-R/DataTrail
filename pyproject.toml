@@ -34,6 +34,7 @@ platform = [
 ]
 eval = [
     "faker>=24.0",
+    "psycopg[binary]>=3.1",
 ]
 dev = [
     "pytest>=8.0",
