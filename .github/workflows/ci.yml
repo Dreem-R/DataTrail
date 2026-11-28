@@ -34,10 +34,34 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install
-        run: pip install -e ".[dev,db]"
+        # Every module's extra, so no module's tests are silently skipped in CI.
+        run: pip install -e ".[dev,db,code,platform]"
       - name: Lint
         run: ruff check .
       - name: Format
         run: ruff format --check .
       - name: Test
         run: pytest --cov=datatrail --cov-report=term-missing
+
+  compose:
+    # Smoke test of deploy/: build the API image, start the whole stack and
+    # require GET /health to return 200 with every dependency "ok".
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        run: docker compose -f deploy/docker-compose.yml config --quiet
+      - name: Start stack
+        run: docker compose -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 180
+      - name: Check /health
+        run: |
+          body=$(curl --fail --silent --show-error http://127.0.0.1:8000/health)
+          echo "$body"
+          echo "$body" | python3 -c "import json, sys; h = json.load(sys.stdin); assert h['status'] == 'ok' and all(c['status'] == 'ok' for c in h['checks'].values()), h"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml logs --no-color
+      - name: Stop stack
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml down -v

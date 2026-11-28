@@ -79,6 +79,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan_code.add_argument("--out", type=Path, help="write the JSON findings here")
 
+    serve = sub.add_parser(
+        "serve",
+        help="Run the platform API (Dhanvant)",
+        description=(
+            "Start the FastAPI service. GET /health reports PostgreSQL and Redis status, read "
+            "from DATATRAIL_DATABASE_URL and DATATRAIL_REDIS_URL."
+        ),
+    )
+    serve.add_argument("--host", default="127.0.0.1", help="interface to bind (default 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=8000, help="port to listen on (default 8000)")
+    serve.add_argument("--reload", action="store_true", help="restart on code changes (dev only)")
+
     for name, help_text in STUBS.items():
         sub.add_parser(name, help=help_text)
     return parser
@@ -219,6 +231,19 @@ def _scan_code(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve(args: argparse.Namespace) -> int:
+    if not 0 < args.port < 65536:
+        print("--port must be between 1 and 65535", file=sys.stderr)
+        return 2
+    try:
+        import uvicorn
+    except ImportError:
+        print('serve needs the platform extra: pip install -e ".[platform]"', file=sys.stderr)
+        return 2
+    uvicorn.run("datatrail.platform.api:app", host=args.host, port=args.port, reload=args.reload)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -231,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         return _scan_db(args)
     if args.command == "scan-code":
         return _scan_code(args)
+    if args.command == "serve":
+        return _serve(args)
     print(f"`{args.command}` is not implemented yet: {STUBS[args.command]}", file=sys.stderr)
     return 2
 
