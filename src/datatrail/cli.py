@@ -11,8 +11,10 @@ from pathlib import Path
 
 from datatrail import __version__
 
+# Request properties scan-code can track; kept here so --help works without the code extra.
+KNOWN_SOURCES = ("body", "cookies", "headers", "params", "query")
+
 STUBS = {
-    "scan-code": "Scan an Express/TypeScript repository (Thomas, scanner.code)",
     "scan-logs": "Scan log files (Ruchak, scanner.logs)",
 }
 
@@ -52,6 +54,30 @@ def build_parser() -> argparse.ArgumentParser:
     scan_db.add_argument(
         "--statement-timeout-ms", type=int, default=30_000, help="per-query limit (default 30000)"
     )
+
+    scan_code = sub.add_parser(
+        "scan-code",
+        help="List request fields read by Express handlers (Thomas)",
+        description=(
+            "Parse every JavaScript/TypeScript file under PATH with tree-sitter and print each "
+            "req.body.* / req.query.* read, with the element its name points at. "
+            "Only locations and field names are reported, never values."
+        ),
+    )
+    scan_code.add_argument("path", type=Path, help="repository, folder or single file to scan")
+    scan_code.add_argument(
+        "--source",
+        action="append",
+        choices=sorted(KNOWN_SOURCES),
+        help="request property to track (repeatable; default: body and query)",
+    )
+    scan_code.add_argument(
+        "--pii-only", action="store_true", help="only show fields whose name points at an element"
+    )
+    scan_code.add_argument(
+        "--json", action="store_true", help="print code_field Findings as JSON instead of text"
+    )
+    scan_code.add_argument("--out", type=Path, help="write the JSON findings here")
 
     for name, help_text in STUBS.items():
         sub.add_parser(name, help=help_text)
@@ -143,6 +169,56 @@ def _scan_db(args: argparse.Namespace) -> int:
     return 0
 
 
+def _scan_code(args: argparse.Namespace) -> int:
+    from uuid import uuid4
+
+    from datatrail.scanner.code import element_hints, scan_paths, to_findings
+    from datatrail.scanner.code.parser import MissingGrammarError
+
+    if not args.path.exists():
+        print(f"no such file or folder: {args.path}", file=sys.stderr)
+        return 2
+    sources = set(args.source) if args.source else {"body", "query"}
+    try:
+        report = scan_paths(args.path, sources)
+    except MissingGrammarError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+
+    fields = report.fields
+    if args.pii_only:
+        fields = [f for f in fields if element_hints(f)]
+
+    if args.json or args.out:
+        scan_id = uuid4()
+        payload = json.dumps(
+            [f.model_dump(mode="json") for f in to_findings(fields, scan_id)], indent=2
+        )
+        if args.out:
+            args.out.write_text(payload + "\n", encoding="utf-8")
+        else:
+            print(payload)
+    else:
+        current = None
+        for f in fields:
+            if f.file != current:
+                current = f.file
+                print(f"\n{f.file}")
+            hints = ", ".join(e.value for e in element_hints(f)) or "-"
+            route = f.route or "(controller)"
+            print(f"  {f.line:>4}:{f.column:<3} {route:<28} {f.symbol:<40} {hints}")
+
+    pii = sum(1 for f in report.fields if element_hints(f))
+    print(
+        f"\n{report.files_scanned} files, {len(report.fields)} request-field reads, "
+        f"{pii} look like personal data",
+        file=sys.stderr,
+    )
+    for file, error in report.errors.items():
+        print(f"  ! {file}: {error}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -153,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
         return _detect(args)
     if args.command == "scan-db":
         return _scan_db(args)
+    if args.command == "scan-code":
+        return _scan_code(args)
     print(f"`{args.command}` is not implemented yet: {STUBS[args.command]}", file=sys.stderr)
     return 2
 
