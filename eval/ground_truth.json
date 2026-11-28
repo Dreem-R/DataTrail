@@ -1,0 +1,470 @@
+{
+  "version": 1,
+  "dataset": "demo_fintech",
+  "schema": "public",
+  "generated_by": "eval/seed.py --write-ground-truth (from eval/fintech_schema.py)",
+  "labels": {
+    "pii": "Column holds this personal-data element in every non-NULL row.",
+    "free_text": "Prose column; some rows embed the listed elements.",
+    "look_alike": "No personal data, but shaped like the listed elements. Flagging it is a false positive.",
+    "none": "No personal data."
+  },
+  "columns": [
+    {
+      "table": "users",
+      "column": "id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "users",
+      "column": "cust_name",
+      "kind": "pii",
+      "elements": [
+        "NAME"
+      ]
+    },
+    {
+      "table": "users",
+      "column": "pita_ka_naam",
+      "kind": "pii",
+      "elements": [
+        "NAME"
+      ],
+      "notes": "Father's name (Hinglish)."
+    },
+    {
+      "table": "users",
+      "column": "email_id",
+      "kind": "pii",
+      "elements": [
+        "EMAIL"
+      ]
+    },
+    {
+      "table": "users",
+      "column": "mob_no",
+      "kind": "pii",
+      "elements": [
+        "MOBILE"
+      ],
+      "notes": "Mixed formats: bare, +91, '+91 ', 0 and 91 prefixes."
+    },
+    {
+      "table": "users",
+      "column": "alt_contact",
+      "kind": "pii",
+      "elements": [
+        "MOBILE"
+      ],
+      "notes": "No name hint at all; only the values say it is a mobile number."
+    },
+    {
+      "table": "users",
+      "column": "janm_tithi",
+      "kind": "pii",
+      "elements": [
+        "DOB"
+      ],
+      "notes": "Date of birth (Hinglish)."
+    },
+    {
+      "table": "users",
+      "column": "pata",
+      "kind": "pii",
+      "elements": [
+        "ADDRESS"
+      ],
+      "notes": "Address (Hinglish)."
+    },
+    {
+      "table": "users",
+      "column": "pin",
+      "kind": "pii",
+      "elements": [
+        "PIN_CODE"
+      ],
+      "notes": "'pin' alone is ambiguous (could be a login PIN)."
+    },
+    {
+      "table": "users",
+      "column": "signup_ip",
+      "kind": "pii",
+      "elements": [
+        "IP_ADDRESS"
+      ],
+      "notes": "IPv4 and IPv6. Postgres inet type: inet::text appends a netmask ('1.2.3.4/32'), host() gives the bare address."
+    },
+    {
+      "table": "users",
+      "column": "device_id",
+      "kind": "pii",
+      "elements": [
+        "DEVICE_ID"
+      ],
+      "notes": "Android ID or iOS IDFV."
+    },
+    {
+      "table": "users",
+      "column": "customer_no",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "MOBILE"
+      ],
+      "notes": "10-digit customer number starting 6-9."
+    },
+    {
+      "table": "users",
+      "column": "app_ver",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "IP_ADDRESS"
+      ],
+      "notes": "Four-part version string such as 4.12.1.3."
+    },
+    {
+      "table": "users",
+      "column": "created_at",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "DOB"
+      ],
+      "notes": "Signup time, not a birth date."
+    },
+    {
+      "table": "kyc_docs",
+      "column": "id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "kyc_docs",
+      "column": "user_id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "kyc_docs",
+      "column": "aadhaar_no",
+      "kind": "pii",
+      "elements": [
+        "AADHAAR"
+      ],
+      "notes": "Valid Verhoeff check digit; about 40% written with spaces."
+    },
+    {
+      "table": "kyc_docs",
+      "column": "pan_no",
+      "kind": "pii",
+      "elements": [
+        "PAN"
+      ],
+      "notes": "Individual PANs (4th letter P)."
+    },
+    {
+      "table": "kyc_docs",
+      "column": "gstin",
+      "kind": "pii",
+      "elements": [
+        "GSTIN"
+      ],
+      "notes": "Only for business users (about 20%), NULL otherwise."
+    },
+    {
+      "table": "kyc_docs",
+      "column": "doc_type",
+      "kind": "none",
+      "elements": [],
+      "notes": "Which document was uploaded."
+    },
+    {
+      "table": "kyc_docs",
+      "column": "kyc_status",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "kyc_docs",
+      "column": "verified_at",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "orders",
+      "column": "id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "orders",
+      "column": "user_id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "orders",
+      "column": "order_id",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "AADHAAR"
+      ],
+      "notes": "12 digits starting 2-9. About 1 in 10 pass Verhoeff by chance."
+    },
+    {
+      "table": "orders",
+      "column": "invoice_no",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "AADHAAR"
+      ],
+      "notes": "YYYYMMDD + 4-digit sequence: 12 digits starting with 2."
+    },
+    {
+      "table": "orders",
+      "column": "sku",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "PAN"
+      ],
+      "notes": "Product code that matches the PAN pattern, e.g. MOBPS1234B."
+    },
+    {
+      "table": "orders",
+      "column": "qty",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "orders",
+      "column": "amount",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "orders",
+      "column": "ship_to_naam",
+      "kind": "pii",
+      "elements": [
+        "NAME"
+      ]
+    },
+    {
+      "table": "orders",
+      "column": "ship_pata",
+      "kind": "pii",
+      "elements": [
+        "ADDRESS"
+      ]
+    },
+    {
+      "table": "orders",
+      "column": "ship_pin",
+      "kind": "pii",
+      "elements": [
+        "PIN_CODE"
+      ],
+      "notes": "No dictionary phrase covers 'ship_pin'."
+    },
+    {
+      "table": "orders",
+      "column": "cust_ph",
+      "kind": "pii",
+      "elements": [
+        "MOBILE"
+      ]
+    },
+    {
+      "table": "orders",
+      "column": "ordered_at",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "orders",
+      "column": "delivery_date",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "DOB"
+      ],
+      "notes": "A plain date that is not a birth date."
+    },
+    {
+      "table": "payments",
+      "column": "id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "payments",
+      "column": "order_ref",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "payments",
+      "column": "method",
+      "kind": "none",
+      "elements": [],
+      "notes": "upi, card or netbanking."
+    },
+    {
+      "table": "payments",
+      "column": "upi_handle",
+      "kind": "pii",
+      "elements": [
+        "UPI"
+      ],
+      "notes": "Set only when method = upi."
+    },
+    {
+      "table": "payments",
+      "column": "card_no",
+      "kind": "pii",
+      "elements": [
+        "CARD"
+      ],
+      "notes": "Full card number stored in plain text (the SEC-PLAINTEXT case). Set only when method = card."
+    },
+    {
+      "table": "payments",
+      "column": "acc_no",
+      "kind": "pii",
+      "elements": [
+        "BANK_ACCOUNT"
+      ],
+      "notes": "Set for netbanking and refunds. ICICI-style 12-digit numbers can pass Verhoeff."
+    },
+    {
+      "table": "payments",
+      "column": "ifsc_code",
+      "kind": "pii",
+      "elements": [
+        "IFSC"
+      ],
+      "notes": "Set together with acc_no."
+    },
+    {
+      "table": "payments",
+      "column": "utr_no",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "AADHAAR"
+      ],
+      "notes": "12-digit bank reference number (UTR/RRN)."
+    },
+    {
+      "table": "payments",
+      "column": "amount",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "payments",
+      "column": "status",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "payments",
+      "column": "paid_at",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "support_tickets",
+      "column": "id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "support_tickets",
+      "column": "user_id",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "support_tickets",
+      "column": "ticket_no",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "MOBILE"
+      ],
+      "notes": "10-digit ticket number starting 6-9."
+    },
+    {
+      "table": "support_tickets",
+      "column": "subject",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "support_tickets",
+      "column": "body",
+      "kind": "free_text",
+      "elements": [
+        "MOBILE",
+        "EMAIL",
+        "AADHAAR",
+        "ADDRESS"
+      ],
+      "notes": "Customer message in English or Hinglish. Some rows quote a mobile, email, Aadhaar or address; others quote only order IDs or UTRs."
+    },
+    {
+      "table": "support_tickets",
+      "column": "contact_email",
+      "kind": "pii",
+      "elements": [
+        "EMAIL"
+      ]
+    },
+    {
+      "table": "support_tickets",
+      "column": "callback_no",
+      "kind": "pii",
+      "elements": [
+        "MOBILE"
+      ],
+      "notes": "No dictionary phrase matches."
+    },
+    {
+      "table": "support_tickets",
+      "column": "reply_from",
+      "kind": "look_alike",
+      "elements": [],
+      "look_alike_of": [
+        "EMAIL"
+      ],
+      "notes": "System sender such as noreply@ or support@, not a person."
+    },
+    {
+      "table": "support_tickets",
+      "column": "agent_naam",
+      "kind": "pii",
+      "elements": [
+        "NAME"
+      ],
+      "notes": "Support agent (employee)."
+    },
+    {
+      "table": "support_tickets",
+      "column": "status",
+      "kind": "none",
+      "elements": []
+    },
+    {
+      "table": "support_tickets",
+      "column": "opened_at",
+      "kind": "none",
+      "elements": []
+    }
+  ]
+}
