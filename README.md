@@ -56,15 +56,60 @@ Work is planned in Jira (project **SCRUM**, one epic per module) and every chang
 | `schemas/` | JSON Schema generated from the `Finding` model | All four |
 | `docs/adr/` | Architecture decision records | All four |
 
-## Quick start
+## How to run
 
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-pytest
-datatrail --help
-```
+Needs Python 3.11+ (3.12 recommended) and Git. Docker Desktop is needed only for step 5.
+
+1. **Clone and create a virtual environment**
+
+   ```powershell
+   git clone https://github.com/Dreem-R/DataTrail.git
+   cd DataTrail
+   py -3.12 -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+   On macOS/Linux use `python3 -m venv .venv` and `source .venv/bin/activate`.
+
+2. **Install DataTrail with the extras you need**
+
+   ```powershell
+   pip install -e ".[dev,code,db,platform,eval]"
+   ```
+
+3. **Run the tests**
+
+   ```powershell
+   pytest
+   ```
+
+   Tests that need a live PostgreSQL server are skipped when none is configured.
+
+4. **Use the command-line tools**
+
+   ```powershell
+   datatrail --help
+   datatrail detect "2345 6789 0124" --column aadhaar_no    # classify one value / column name
+   datatrail scan-code path\to\express-app --pii-only        # request fields read by Express handlers
+   $env:DATATRAIL_DSN = "postgresql://user:pass@localhost:5432/db"
+   datatrail scan-db --out findings.json                     # read-only PostgreSQL scan
+   ```
+
+5. **Start the platform stack (PostgreSQL, Redis and the API)**
+
+   ```powershell
+   Copy-Item deploy\.env.example deploy\.env      # then set POSTGRES_PASSWORD
+   docker compose -f deploy/docker-compose.yml up -d --build --wait
+   curl.exe http://localhost:8000/health
+   ```
+
+   See [deploy/README.md](deploy/README.md) for details, and [docs/scan-db.md](docs/scan-db.md) and [docs/scan-code.md](docs/scan-code.md) for the scanners.
+
+## Repository and workflow
+
+- **GitHub repository:** https://github.com/Dreem-R/DataTrail
+- **Jira board:** https://parthivbhandary123.atlassian.net/jira/software/projects/SCRUM/boards/1
+- Every change starts as a Jira issue. Its branch is named after the issue key (for example `SCRUM-35-update-readme`), each commit message starts with the key, and the Pull Request into `main` is reviewed before it is merged.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR.
 
