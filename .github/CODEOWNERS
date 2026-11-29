@@ -1,14 +1,22 @@
-# Replace the GitHub usernames below, then uncomment the lines.
-# GitHub will then request the right reviewer automatically on each PR.
-#
-# /src/datatrail/common/        @<thomas> @<ruchak> @<dhanvant> @<parthiv>
-# /schemas/                     @<thomas> @<ruchak> @<dhanvant> @<parthiv>
-# /src/datatrail/scanner/code/  @<thomas>
-# /src/datatrail/detectors/     @<ruchak>
-# /src/datatrail/scanner/db/    @<ruchak>
-# /src/datatrail/scanner/logs/  @<ruchak>
-# /src/datatrail/platform/      @<dhanvant>
-# /deploy/                      @<dhanvant>
-# /rules/                       @<dhanvant>
-# /dashboard/                   @<parthiv>
-# /eval/                        @<parthiv>
+# Code owners: GitHub requests a review from these people automatically on every PR
+# that touches their paths. The last matching line wins.
+# Team: Ruchak = @Dreem-R, Thomas = @ThomasDennis-05, Dhanvanth = @dhanva-dev, Parthiv = @parthicccc
+
+# Everything else: any of the four.
+*                             @Dreem-R @ThomasDennis-05 @dhanva-dev @parthicccc
+
+# Shared contract: all four.
+/src/datatrail/common/        @Dreem-R @ThomasDennis-05 @dhanva-dev @parthicccc
+/schemas/                     @Dreem-R @ThomasDennis-05 @dhanva-dev @parthicccc
+
+# Module owners.
+/src/datatrail/scanner/code/  @ThomasDennis-05
+/src/datatrail/detectors/     @Dreem-R
+/src/datatrail/scanner/db/    @Dreem-R
+/src/datatrail/scanner/logs/  @Dreem-R
+/src/datatrail/platform/      @dhanva-dev
+/deploy/                      @dhanva-dev
+/rules/                       @dhanva-dev
+/.github/                     @dhanva-dev @Dreem-R
+/dashboard/                   @parthicccc
+/eval/                        @parthicccc
