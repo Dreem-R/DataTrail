@@ -33,7 +33,7 @@ The scanner runs inside your network. Only metadata leaves it: element types, lo
 | Member | Register No. | Role | Contributions so far |
 |---|---|---|---|
 | Ruchak Khatri | 2341549 | Detection and data stores | Detector plug-in interface; checksum validators (Aadhaar Verhoeff, PAN, GSTIN, Luhn); format validators; Hinglish column-name dictionary and `datatrail detect` CLI; read-only PostgreSQL scanner (`datatrail scan-db`); DPDP Rules 2025 parameters |
-| Thomas Dennis | 2341570 | Code analysis | tree-sitter parsing of JavaScript/TypeScript repositories; detection of `req.body` and `req.query` reads in Express handlers; `datatrail scan-code` CLI with `code_field` findings; scan-code documentation and real-repo results |
+| Thomas Dennis | 2341568 | Code analysis | tree-sitter parsing of JavaScript/TypeScript repositories; detection of `req.body` and `req.query` reads in Express handlers; `datatrail scan-code` CLI with `code_field` findings; scan-code documentation and real-repo results |
 | S Dhanvanth Narayanan | 2341656 | Platform | FastAPI app with the `/health` endpoint; `datatrail serve` command; Docker Compose stack for PostgreSQL, Redis and the API; GitHub Actions CI for every module |
 | Parthiv Bhandary | 2341650 | Product and evaluation | Synthetic fintech seed database; `ground_truth.json` answer key; shortlist of open-source Express + Prisma apps; Jira project and sprint planning |
 
