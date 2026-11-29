@@ -16,10 +16,10 @@ Install your module's extra as well, e.g. `pip install -e ".[dev,code]"`. The ex
 
 ## Workflow
 
-1. Pick or create an issue and assign it to yourself.
-2. Branch from `main`: `feat/<module>-<thing>`, e.g. `feat/detectors-verhoeff`, `fix/code-destructuring`.
-3. Commit with your own GitHub account and email. Use short imperative messages: `detectors: add Verhoeff validator`.
-4. Open a PR that links the issue (`Closes #12`). At least **one other person** reviews it.
+1. Pick or create an issue on the Jira board (project **SCRUM**), assign it to yourself and move it to **In Progress**.
+2. Branch from `main` and start the branch name with the issue key: `SCRUM-<n>-<short-description>`, e.g. `SCRUM-10-verhoeff-validator`.
+3. Commit with your own GitHub account and email. Start every message with the issue key and keep it short and imperative: `SCRUM-10: add Verhoeff validator`.
+4. Open a PR whose title starts with the issue key and move the issue to **In Review**. At least **one other person** reviews it.
 5. Squash-merge once CI passes. Nobody pushes directly to `main`.
 
 ## Rules
