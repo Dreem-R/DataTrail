@@ -86,30 +86,33 @@ Confidence = validator pass rate × name-hint weight × neighbour-column weight.
 
 ## 4. DPDP rule pack — what the Act lets us check
 
-The Act (`act_doc.pdf`) maps onto these graph rules. Severity follows the Schedule's penalty caps.
+The Act (`act_doc.pdf`) and the DPDP Rules 2025 (G.S.R. 846(E)) map onto these graph rules. Severity follows the Act's penalty Schedule. Numeric values come from [`rules/params.yaml`](rules/params.yaml).
 
-| Rule ID | Act section | What DataTrail checks | Severity / max penalty |
+| Rule ID | Act / Rules | What DataTrail checks | Severity / max penalty |
 |---|---|---|---|
-| `SEC-LOG-PII` | s.8(5) reasonable security safeguards | Aadhaar/PAN/card/mobile reaching a logger sink or log file | High · ₹250 cr |
-| `SEC-PLAINTEXT` | s.8(5) | Aadhaar/card/bank columns stored without encryption or hashing (high entropy vs raw) | High · ₹250 cr |
+| `SEC-LOG-PII` | s.8(5); Rule 6(1)(a) | Aadhaar/PAN/card/mobile reaching a logger sink or log file | High · ₹250 cr |
+| `SEC-PLAINTEXT` | s.8(5); Rule 6(1)(a) encryption, masking or tokens | Aadhaar/card/bank columns stored without encryption, masking or tokenisation (high entropy vs raw) | High · ₹250 cr |
 | `SEC-HTTP-OUT` | s.8(5) | PII sent to a `http://` (non-TLS) outbound host | High · ₹250 cr |
-| `BREACH-BLAST` | s.8(6) breach intimation | Feature, not a violation: given a compromised table or service, list affected elements and principals | ₹200 cr if notice is missed |
-| `RET-NO-TTL` | s.8(7)–(8) erasure when purpose ends | PII table with no `deleted_at`, TTL job or declared retention | Medium · ₹50 cr |
-| `RET-EXCEEDED` | s.8(7) + Rules retention periods | Rows older than the declared or prescribed retention | Medium · ₹50 cr |
+| `BREACH-BLAST` | s.8(6); Rule 7 (Principals without delay, Board report in 72 h) | Feature, not a violation: given a compromised table or service, list affected elements and principals | ₹200 cr if notice is missed |
+| `RET-NO-TTL` | s.8(7)–(8); Rule 8 | PII table with no `deleted_at`, TTL job or declared retention | Medium · ₹50 cr |
+| `RET-EXCEEDED` | s.8(8); Rule 8(1), Third Schedule | Rows older than the declared retention, or inactive > 3 years for e-commerce/social media (≥ 2 crore users) and gaming (≥ 50 lakh) | Medium · ₹50 cr |
+| `RET-TOO-SHORT` | s.8(5), 8(7); Rule 6(1)(e), Rule 8(3) | Log rotation, TTL or purge job that deletes personal data, traffic data or processing logs before 1 year | Medium · ₹50 cr |
 | `PROC-UNDECLARED` | s.8(2) processors only under contract | Outbound sink host missing from `processors.yaml` | Medium · ₹50 cr |
 | `ACCESS-SHARING` | s.11(1)(b) right to know who data was shared with | Generated: every third-party sink per element, a ready answer for access requests | Report |
 | `ERASE-CASCADE` | s.12(3) + s.8(7)(b) erasure includes processors | Rights planner: erasure plan must cover every column **and** every processor that received the data | Medium · ₹50 cr |
-| `CHILD-TRACK` | s.9(3) no tracking or targeted ads for children | DOB/age/class/grade columns plus analytics or ad SDK sinks in the same flow (edtech) | High · ₹200 cr |
-| `CHILD-CONSENT` | s.9(1) verifiable parental consent | Minors' data present but no consent or guardian field found | High · ₹200 cr |
-| `XB-TRANSFER` | s.16 cross-border | Sink host resolved outside India. **Info** by default; **High** only if the country is on a notified restricted list | Info / ₹50 cr |
+| `CHILD-TRACK` | s.9(3); Rule 12, Fourth Schedule | DOB/age/class/grade columns plus analytics or ad SDK sinks in the same flow (edtech). Schools may track for education or safety, never for ads | High · ₹200 cr |
+| `CHILD-CONSENT` | s.9(1); Rule 10 | Minors' data present but no consent or guardian field found | High · ₹200 cr |
+| `XB-TRANSFER` | s.16; Rule 15, Rule 13(4) | Sink host resolved outside India. **Info** by default; **High** only if the country is on a notified restricted list | Info / ₹50 cr |
 | `MIN-UNUSED` | s.6(1) limited to what is necessary | Field collected from a request, stored, and never read by any other code path | Low (advisory) |
-| `NOTICE-GAP` | s.5(1)(i) notice lists data and purpose | Element in the inventory but missing from the declared `purposes.yaml` | Low |
+| `NOTICE-GAP` | s.5(1)(i); Rule 3(b) itemised notice | Element in the inventory but missing from the declared `purposes.yaml` | Low |
 
 **Things to get right in the report and viva:**
 - The Act has **no "sensitive personal data" category** (unlike earlier drafts). Our high-risk ranking is our own design choice, based on the penalty Schedule and sector laws (Aadhaar Act s.29, RBI payment-data localisation). Say this openly.
-- s.16 is a **negative list**: transfers abroad are allowed unless a country is notified as restricted. So "sink outside India" alone is **not** a violation. The selection report's wording needs this fix. For fintech, RBI's payment-data localisation is the stricter rule, so make that a separate sector rule pack.
+- s.16 and Rule 15 work as a **negative list**: transfers abroad are allowed, subject to any orders the Government issues about foreign States. Only Significant Data Fiduciaries may face localisation of specified data (Rule 13(4)), and none is specified yet. So "sink outside India" alone is **not** a violation. The selection report's wording needs this fix. For fintech, RBI's payment-data localisation is the stricter rule, so make that a separate sector rule pack.
 - s.3(c)(ii): publicly available data is out of scope. s.17 lists exemptions. The rule pack should allow `exempt: true` with a reason.
-- Prescribed details (breach-report timelines, retention periods, grievance response time, children's consent mechanism) are in the **DPDP Rules 2025**, not the Act. Keep them as YAML parameters with a source citation, never hard-coded.
+- Prescribed values (72-hour Board report, 90-day grievances, 1-year minimum log retention, 3-year inactivity erasure, 48-hour pre-erasure notice) come from the **DPDP Rules 2025** and live in `rules/params.yaml` with rule citations. Never hard-code them.
+- Retention cuts both ways. Rule 8(3) requires keeping personal data, traffic data and logs for **at least 1 year**, so a 30-day log rotation is a finding too, not only data kept too long.
+- Commencement (Rule 1): the obligations we check (Rules 3, 5–16) apply 18 months after the 13 Nov 2025 publication, i.e. from May 2027. Consent Manager registration (Rule 4) applied after 12 months.
 
 Rule file shape:
 ```yaml
@@ -127,7 +130,7 @@ message: "{element} reaches log {to.ref} via {path}"
 ## 5. Week-by-week plan
 
 ### Phase 1 — Research & requirements (W1–2 · 14–27 Dec)
-- **All:** read the Rules; extract every "as may be prescribed" item into `rules/params.yaml` with citations.
+- **All:** read the Rules. ✅ Prescribed values extracted into `rules/params.yaml` with citations (Ruchak).
 - **Parthiv:** 3–5 interviews (questions: Where is PII? Who asks for it? Do you log request bodies?). Freeze 10 ground-truth apps.
 - **Thomas:** inventory of Express patterns in the 10 apps (`req.body`, destructuring, `prisma.x.create`, `winston`/`pino`, `axios`/`fetch`).
 - **Ruchak:** finish all 12 validators with tests; column-name dictionary v1 (English + Hinglish).
