@@ -1,28 +1,243 @@
-# Values the DPDP Act 2023 leaves "as may be prescribed".
-# Fill each one from the DPDP Rules 2025 and cite the rule number. Leave null until verified.
+# Values the DPDP Act 2023 leaves "as may be prescribed", filled from the DPDP Rules 2025.
+#
+# Every parameter has:
+#   value    the number the rule pack uses (null = not yet notified by the Government)
+#   unit     hours | days | months | years | count
+#   act      the section of the Act that leaves it to the Rules
+#   cite     the rule (and schedule) that sets it
+#   note     what it means for DataTrail, in our own words
+#
+# Rules engine code must read these values from here, never hard-code them.
+# Checked against the Gazette text on 2026-11-25.
 
-breach_notice_to_board:
-  value: null
-  unit: hours
-  cite: null          # Act s.8(6)
+sources:
+  act:
+    title: Digital Personal Data Protection Act, 2023 (No. 22 of 2023)
+    published: 2023-08-11
+  rules:
+    title: Digital Personal Data Protection Rules, 2025
+    notification: G.S.R. 846(E)
+    published: 2025-11-13
+    url: https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf
 
-grievance_response:
-  value: null
-  unit: days
-  cite: null          # Act s.13(2)
+commencement:
+  cite: Rule 1(2)-(4)
+  in_force_on_publication:
+    rules: ["1", "2", "17-21"] # definitions, Data Protection Board
+    from: 2025-11-13
+  consent_manager_registration:
+    rules: ["4"]
+    after_months: 12
+  main_obligations:
+    rules: ["3", "5-16", "22", "23"] # notice, safeguards, breach, retention, children, rights
+    after_months: 18 # 13 May 2027: the date our rule pack targets
 
-inactivity_erasure_period:
-  value: null
-  unit: years
-  applies_to: null    # classes of Data Fiduciaries the period applies to
-  cite: null          # Act s.8(8)
+parameters:
+  # ---------- Personal data breach (Act s.8(6)) ----------
+  breach_intimation_to_principals:
+    value: null
+    unit: null
+    deadline: without delay
+    act: s.8(6)
+    cite: Rule 7(1)
+    note: >-
+      "Without delay" to each affected Data Principal, through their user account or
+      registered contact. Must cover nature, likely consequences, mitigation, safety steps
+      and a contact person. DataTrail's blast-radius query answers "who is affected".
 
-pre_erasure_notice:
-  value: null
-  unit: hours
-  cite: null          # Act s.8(7)-(8)
+  breach_initial_intimation_to_board:
+    value: null
+    unit: null
+    deadline: without delay
+    act: s.8(6)
+    cite: Rule 7(2)(a)
+    note: '"Without delay": nature, extent, timing, location and likely impact.'
 
-log_retention_minimum:
-  value: null
-  unit: years
-  cite: null          # Act s.8(5) safeguards
+  breach_detailed_report_to_board:
+    value: 72
+    unit: hours
+    act: s.8(6)
+    cite: Rule 7(2)(b)
+    note: >-
+      Detailed report within 72 hours of becoming aware, unless the Board allows longer on
+      a written request. Includes causes, mitigation, remedial steps and a report on the
+      intimations sent to Data Principals.
+
+  # ---------- Security safeguards (Act s.8(5)) ----------
+  security_log_retention:
+    value: 1
+    unit: years
+    act: s.8(5)
+    cite: Rule 6(1)(e)
+    note: >-
+      Logs and personal data needed to detect and investigate unauthorised access must be
+      kept for 1 year unless another law says otherwise. A 30-day log rotation is too short.
+
+  security_safeguards_minimum:
+    value: null
+    unit: null
+    act: s.8(5)
+    cite: Rule 6(1)(a)-(g)
+    note: >-
+      Minimum safeguards. The ones DataTrail can check are listed in `checks`. The rest
+      (access control, backups, organisational measures) are process controls outside a
+      scanner's reach.
+    checks:
+      encryption_masking_or_tokenisation: Rule 6(1)(a) # SEC-PLAINTEXT
+      access_logs_and_monitoring: Rule 6(1)(c)
+      processor_contract_has_safeguards: Rule 6(1)(f) # PROC-UNDECLARED
+
+  # ---------- Retention and erasure (Act s.8(7)-(8)) ----------
+  min_retention_processing_logs:
+    value: 1
+    unit: years
+    act: s.8(7)
+    cite: Rule 8(3), Seventh Schedule
+    note: >-
+      Personal data, traffic data and processing logs must be kept for at least 1 year from
+      the date of processing (Processors too), then erased unless another law requires more.
+      This is a floor as well as a ceiling: deleting earlier is also a finding.
+
+  inactivity_erasure_period:
+    value: 3
+    unit: years
+    act: s.8(8)
+    cite: Rule 8(1), Third Schedule
+    note: >-
+      For the classes below only: erase after 3 years from when the Data Principal last
+      approached the Fiduciary or exercised a right, or from commencement of the Rules,
+      whichever is latest. Keeping user-account access and stored virtual tokens (wallet
+      balances, vouchers) is exempt.
+    applies_to:
+      - class: e-commerce entity
+        min_registered_users_in_india: 20000000 # 2 crore
+      - class: online gaming intermediary
+        min_registered_users_in_india: 5000000 # 50 lakh
+      - class: social media intermediary
+        min_registered_users_in_india: 20000000 # 2 crore
+
+  pre_erasure_notice:
+    value: 48
+    unit: hours
+    act: s.8(7)-(8)
+    cite: Rule 8(2)
+    note: >-
+      Tell the Data Principal at least 48 hours before an inactivity erasure. Logging in or
+      contacting the Fiduciary stops the clock.
+
+  # ---------- Rights and grievances (Act s.11-14) ----------
+  grievance_response:
+    value: 90
+    unit: days
+    act: s.13(2)
+    cite: Rule 14(3)
+    note: >-
+      Publish a response period of at most 90 days for grievances. The rights-request
+      planner should produce plans fast enough to meet this.
+
+  rights_request_identifiers:
+    value: null
+    unit: null
+    act: s.11-14
+    cite: Rule 14(1)(b), 14(5)
+    note: >-
+      Identifiers a Fiduciary may ask for to find a Data Principal: customer ID, application
+      or enrolment number, email, mobile, licence number. These are the lookup keys for the
+      rights-request planner.
+
+  contact_publication:
+    value: null
+    unit: null
+    act: s.8(9)
+    cite: Rule 9
+    note: >-
+      Publish DPO (or responsible person) business contact on the website or app, and include
+      it in every reply to a rights request.
+
+  # ---------- Notice (Act s.5) ----------
+  notice_contents:
+    value: null
+    unit: null
+    act: s.5(1)
+    cite: Rule 3(b)-(c)
+    note: >-
+      The notice needs an itemised description of the personal data and each specified
+      purpose. NOTICE-GAP compares the DataTrail inventory against the declared items.
+
+  # ---------- Children and persons with disability (Act s.9) ----------
+  child_age_threshold:
+    value: 18
+    unit: years
+    act: s.2(f), s.9
+    cite: Act s.2(f); Rule 10(2)(a)
+    note: Under 18 is a child. The person giving parental consent must be an adult (18+).
+
+  verifiable_parental_consent:
+    value: null
+    unit: null
+    act: s.9(1)
+    cite: Rule 10(1), Rule 11
+    note: >-
+      Parent's identity and age are checked against details the Fiduciary already holds, or
+      details or a virtual token from an authorised entity (e.g. DigiLocker). Guardians of
+      persons with disability must be court- or authority-appointed (Rule 11).
+
+  child_obligation_exemptions:
+    value: null
+    unit: null
+    act: s.9(4)
+    cite: Rule 12, Fourth Schedule
+    note: >-
+      Parental-consent and no-tracking duties are relaxed only within the listed limits.
+      Edtech matters most: an educational institution may track and monitor only for its
+      educational activities or child safety. Targeted advertising is not exempt, so
+      CHILD-TRACK still fires for ad SDKs.
+    part_a_classes: # exempt Data Fiduciary classes, each with a condition
+      - clinical establishment, mental health establishment or healthcare professional
+      - allied healthcare professional
+      - educational institution
+      - creche or child day-care centre
+      - transport provider engaged by school, creche or day-care centre
+    part_b_purposes: # exempt purposes, each with a condition
+      - functions under law in the interests of a child
+      - subsidy, benefit, service, certificate, licence or permit for a child
+      - creating an email-only user account
+      - real-time location tracking for the child's safety
+      - keeping harmful information or advertisements away from a child
+      - confirming that a user is not a child
+
+  # ---------- Significant Data Fiduciaries (Act s.10) ----------
+  sdf_dpia_and_audit_interval:
+    value: 12
+    unit: months
+    act: s.10(2)(c)
+    cite: Rule 13(1)-(2)
+    note: DPIA and audit once every 12 months, with a report of significant observations to the Board.
+
+  sdf_localised_data_categories:
+    value: null
+    unit: null
+    act: s.10(2)(c)(iii)
+    cite: Rule 13(4)
+    note: >-
+      Personal data categories that an SDF must keep in India, with their traffic data.
+      None notified yet. When they are, XB-TRANSFER becomes High for those elements.
+
+  # ---------- Cross-border transfer (Act s.16) ----------
+  cross_border_restrictions:
+    value: null
+    unit: null
+    act: s.16(1)
+    cite: Rule 15
+    note: >-
+      Transfers abroad are allowed. The Government may set requirements by order for making
+      data available to a foreign State or entities under its control. No such order yet, so
+      XB-TRANSFER stays Info-level.
+
+  # ---------- Consent Managers (Act s.6(7)-(9)) ----------
+  consent_manager_record_retention:
+    value: 7
+    unit: years
+    act: s.6(8)
+    cite: Rule 4, First Schedule Part B item 4(c)
+    note: Consent, notice and sharing records kept for at least 7 years (longer if agreed or required).
