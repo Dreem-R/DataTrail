@@ -18,7 +18,7 @@ ROADMAP W9-12; this module only reports where request data enters the code.
 """
 
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from datatrail.scanner.code.parser import ParsedFile, iter_source_files, parse_file
@@ -197,6 +197,34 @@ def _pattern_fields(parsed: ParsedFile, pattern, prefix: str = "") -> Iterator[t
             yield prefix.rstrip(".") or "", child
 
 
+def _bound_name(parsed: ParsedFile, node) -> str | None:
+    """Local variable a destructured field is bound to: `{ phone: mobile }` -> mobile."""
+    parent = node.parent
+    if parent is not None and parent.type == "pair_pattern":
+        value = parent.child_by_field_name("value")
+        if value is not None and value.type == "assignment_pattern":
+            value = value.child_by_field_name("left")
+        return parsed.text(value) if value is not None and value.type == "identifier" else None
+    if node.type in ("shorthand_property_identifier_pattern", "identifier"):
+        return parsed.text(node)
+    if node.type == "rest_pattern":
+        inner = node.named_children[0] if node.named_children else None
+        return parsed.text(inner) if inner is not None and inner.type == "identifier" else None
+    return None
+
+
+@dataclass(frozen=True)
+class FieldFacts:
+    """Request-field reads plus what the flow linker needs: where each read sits in
+    the file, and which local variables hold a field inside which handler."""
+
+    fields: list[RequestField]
+    reads: list[tuple[int, RequestField]] = field(default_factory=list)  # (start byte, read)
+    bindings: list[tuple[int, int, str, RequestField]] = field(
+        default_factory=list
+    )  # (handler start byte, handler end byte, local name, read)
+
+
 # ---------------------------------------------------------------- extraction
 
 
@@ -206,21 +234,33 @@ class _Extractor:
         self.file = rel_path
         self.sources = sources
         self.found: dict[tuple, RequestField] = {}
+        self.reads: list[tuple[int, RequestField]] = []
+        self.bindings: list[tuple[int, int, str, RequestField]] = []
+        self.scope = None  # the handler being scanned
 
-    def add(self, node, source: str, field: str | None, symbol: str, route: str | None) -> None:
+    def add(
+        self, node, source: str, field: str | None, symbol: str, route: str | None
+    ) -> RequestField:
         line, col = node.start_point
         key = (line, col, source, field)
         if key not in self.found:
             self.found[key] = RequestField(
                 self.file, line + 1, col + 1, source, field or None, symbol, route
             )
+            self.reads.append((node.start_byte, self.found[key]))
+        return self.found[key]
 
-    def run(self) -> list[RequestField]:
+    def bind(self, name: str | None, read: RequestField) -> None:
+        if name and self.scope is not None:
+            self.bindings.append((self.scope.start_byte, self.scope.end_byte, name, read))
+
+    def run(self) -> FieldFacts:
         for fn in self._functions(self.parsed.root):
             handler = _handler_for(self.parsed, fn)
             if handler is not None:
+                self.scope = handler.node
                 self._scan_handler(handler)
-        return sorted(self.found.values())
+        return FieldFacts(sorted(self.found.values()), self.reads, self.bindings)
 
     def _functions(self, node) -> Iterator:
         stack = [node]
@@ -247,7 +287,8 @@ class _Extractor:
             if child.type == "shorthand_property_identifier_pattern":
                 src = text(child)
                 if src in self.sources:
-                    self.add(child, src, None, f"{{ {src} }}{symbol_tail}", route)
+                    read = self.add(child, src, None, f"{{ {src} }}{symbol_tail}", route)
+                    self.bind(src, read)
             elif child.type == "pair_pattern":
                 key = child.child_by_field_name("key")
                 value = child.child_by_field_name("value")
@@ -257,9 +298,12 @@ class _Extractor:
                 if value.type == "object_pattern":
                     for path, node in _pattern_fields(self.parsed, value):
                         sym = f"{{ {src}: {{ {path or '...'} }} }}{symbol_tail}"
-                        self.add(node, src, path, sym, route)
+                        self.bind(
+                            _bound_name(self.parsed, node), self.add(node, src, path, sym, route)
+                        )
                 else:
-                    self.add(key, src, None, f"{{ {src} }}{symbol_tail}", route)
+                    read = self.add(key, src, None, f"{{ {src} }}{symbol_tail}", route)
+                    self.bind(_bound_name(self.parsed, key), read)
 
     def _scan_handler(self, h: _Handler) -> None:
         body = h.node.child_by_field_name("body")
@@ -342,7 +386,12 @@ class _Extractor:
             top = _object(top)
 
         if path:
-            self.add(node, source, ".".join(path), text(top), route)
+            read = self.add(node, source, ".".join(path), text(top), route)
+            holder = top.parent  # const pan = req.query.pan
+            if holder is not None and holder.type == "variable_declarator":
+                name = holder.child_by_field_name("name")
+                if holder.child_by_field_name("value") == top and name.type == "identifier":
+                    self.bind(text(name), read)
             return
 
         # Destructuring the source: const { email, phone: mob } = req.body
@@ -357,8 +406,10 @@ class _Extractor:
             if pattern is not None and pattern.type == "parenthesized_expression":
                 pattern = pattern.named_children[0] if pattern.named_children else None
         if pattern is not None and pattern.type in ("object_pattern", "object"):
-            for field, field_node in _pattern_fields(self.parsed, pattern):
-                self.add(field_node, source, field, f"{{ {field or '...'} }} = {text(top)}", route)
+            for path, field_node in _pattern_fields(self.parsed, pattern):
+                sym = f"{{ {path or '...'} }} = {text(top)}"
+                read = self.add(field_node, source, path, sym, route)
+                self.bind(_bound_name(self.parsed, field_node), read)
             return
         if pattern is not None and pattern.type == "identifier":
             return  # an alias; its uses are reported where they happen
@@ -373,6 +424,15 @@ def find_request_fields(
     sources: Iterable[str] = DEFAULT_SOURCES,
 ) -> list[RequestField]:
     """Every request-field read in one parsed file, in source order."""
+    return request_field_facts(parsed, rel_path, sources).fields
+
+
+def request_field_facts(
+    parsed: ParsedFile,
+    rel_path: str | None = None,
+    sources: Iterable[str] = DEFAULT_SOURCES,
+) -> FieldFacts:
+    """Request-field reads with their positions and local bindings, for the flow linker."""
     unknown = set(sources) - KNOWN_SOURCES
     if unknown:
         raise ValueError(f"unknown request sources: {sorted(unknown)}")
@@ -386,27 +446,32 @@ class CodeScanReport:
     fields: list[RequestField]
     files_scanned: int
     errors: dict[str, str]  # file -> error
+    sinks: list = field(default_factory=list)  # list[Sink]
+    flows: list = field(default_factory=list)  # list[Flow]
 
 
 def scan_paths(root: str | Path, sources: Iterable[str] = DEFAULT_SOURCES) -> CodeScanReport:
-    """Parse every JS/TS file under `root` and collect request-field reads.
+    """Parse every JS/TS file under `root` and collect reads, sinks and the flows between them.
 
     A file that cannot be read is recorded in `errors`; the scan moves on.
     tree-sitter recovers from syntax errors, so a broken file still yields
     whatever it can.
     """
+    from datatrail.scanner.code.flows import analyse_file  # builds on this module
+
     root = Path(root)
     base = root if root.is_dir() else root.parent
-    fields: list[RequestField] = []
-    errors: dict[str, str] = {}
-    count = 0
+    report = CodeScanReport(root.as_posix(), [], 0, {})
     for path in iter_source_files(root):
         rel = path.relative_to(base).as_posix()
         try:
             parsed = parse_file(path)
         except OSError as exc:
-            errors[rel] = f"{type(exc).__name__}: {exc}"[:300]
+            report.errors[rel] = f"{type(exc).__name__}: {exc}"[:300]
             continue
-        count += 1
-        fields.extend(find_request_fields(parsed, rel, sources))
-    return CodeScanReport(root.as_posix(), fields, count, errors)
+        report.files_scanned += 1
+        facts = analyse_file(parsed, rel, sources)
+        report.fields.extend(facts.fields)
+        report.sinks.extend(facts.sinks)
+        report.flows.extend(facts.flows)
+    return report
