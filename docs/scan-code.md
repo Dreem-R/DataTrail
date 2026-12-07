@@ -1,6 +1,6 @@
 # Scanning code for request fields
 
-`datatrail scan-code` parses an Express app's JavaScript and TypeScript with tree-sitter and lists every place a handler reads data sent by the client (`req.body.*` and `req.query.*` by default). These reads are the **sources** the taint engine will follow to ORM, logger and HTTP sinks (ROADMAP W5–W7). This is the Week 0 spike.
+`datatrail scan-code` parses an Express app's JavaScript and TypeScript with tree-sitter and lists every place a handler reads data sent by the client (`req.body.*`, `req.query.*` and `req.params.*` by default). These reads are the **sources** the taint engine will follow to ORM, logger and HTTP sinks (ROADMAP W5–W7). This is the Week 0 spike.
 
 Only file paths, line numbers, route labels and field names come out. The scanner never runs the code and never sees values.
 
@@ -23,7 +23,7 @@ Columns: `line:column`, the route (or `(controller)` when the handler is not pas
 
 | Option | Meaning |
 |---|---|
-| `--source NAME` | Track `body`, `query`, `params`, `headers` or `cookies`. Repeatable. Default: `body` and `query` |
+| `--source NAME` | Track `body`, `query`, `params`, `headers` or `cookies`. Repeatable. Default: `body`, `query` and `params` |
 | `--pii-only` | Hide fields whose name does not point at an element |
 | `--json` | Print `code_field` Findings (contract v0.1.0) instead of text |
 | `--out FILE` | Write the JSON Findings to a file |
