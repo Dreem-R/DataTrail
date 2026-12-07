@@ -121,7 +121,9 @@ Both carry `evidence.name_hint = true` and the detectors' name-only confidence (
 
 ## Run on a real repository
 
-On [gothinkster/node-express-realworld-example-app](https://github.com/gothinkster/node-express-realworld-example-app) (commit `30b68e1`, Express + Prisma + TypeScript), with `body` and `query` tracked, the scanner found 38 files and 9 reads, for example `POST /users -> req.body.user` and `POST /articles/:slug/comments -> req.body.comment.body`.
+**Demo (SCRUM-21):** on [gothinkster/node-express-prisma-v1-official-app](https://github.com/gothinkster/node-express-prisma-v1-official-app), app #1 in `eval/apps.md`, pinned at commit `6ac99ea`, the scanner finds 20 request-field reads, 11 sinks (10 Prisma writes, each resolved to its table) and all 22 columns of the 4 Prisma models. It finds no direct flows, because every controller hands the request to a service in another file. The full output and the explanation are in [demo/realworld-prisma](demo/realworld-prisma/README.md).
+
+The earlier Week 0 spike ran on a sibling repository. On [gothinkster/node-express-realworld-example-app](https://github.com/gothinkster/node-express-realworld-example-app) (commit `30b68e1`, Express + Prisma + TypeScript), with `body` and `query` tracked, the scanner found 38 files and 9 reads, for example `POST /users -> req.body.user` and `POST /articles/:slug/comments -> req.body.comment.body`.
 
 None of them are flagged as personal data, and that is a real limitation: the controller passes the whole `req.body.user` to a service that destructures `email` and `password` in another function. Following that needs the one-level interprocedural function summaries planned for W9–W12.
 
