@@ -86,6 +86,30 @@ A request field reaches a sink when the read sits in the call's arguments, or wh
 
 Only this direct, one-step case is followed. A value passed to another function, reassigned, or stored in an object first is not traced yet (function summaries are ROADMAP W9–W12).
 
+## Prisma schema: fields to tables and columns
+
+`datatrail prisma-map PATH` reads every `.prisma` file under PATH and prints where each model field is stored (FR-10). It works for a single `prisma/schema.prisma` and for a multi-file `prisma/schema/` folder, which is read as one schema.
+
+```
+prisma/schema/contact.prisma
+  Contact.fullName   -> crm.contacts.full_name
+  Contact.phone      -> crm.contacts.phone
+  Contact.birthDate  -> crm.contacts.birth_date
+```
+
+| Schema | Result |
+|---|---|
+| `email String` in `model User` | `User.email -> User.email` |
+| `@@map("users")` on the model | table `users` |
+| `@map("mobile_no")`, `@map(name: "mobile_no")` on a field | column `mobile_no` |
+| `@@schema("crm")` | `crm.contacts...` (multi-schema databases) |
+| `posts Post[]`, `author User @relation(...)` | skipped: a relation has no column of its own; its foreign key field (`authorId`) does |
+| enums, `Unsupported("...")`, lists, `view` blocks | kept as columns |
+
+`--json` prints each field with its model, table, column, type, `optional`, `is_list`, file, line and schema. Comments are ignored, but `//` inside a string (a URL default) is not mistaken for one.
+
+When `scan-code` finds a Prisma write and the scanned folder has a schema, it names the table too: `prisma.user.create model user -> table users`. Client accessors map to models by Prisma's rule: `prisma.userProfile` is `model UserProfile`.
+
 ## Findings
 
 With `--json`:

@@ -83,6 +83,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan_code.add_argument("--out", type=Path, help="write the JSON findings here")
 
+    prisma_map = sub.add_parser(
+        "prisma-map",
+        help="Map Prisma model fields to database tables and columns (Thomas)",
+        description=(
+            "Read every .prisma file under PATH (a schema.prisma or a prisma/schema/ folder) "
+            "and print model.field -> table.column, honouring @map, @@map and @@schema."
+        ),
+    )
+    prisma_map.add_argument("path", type=Path, help="repository, folder or .prisma file")
+    prisma_map.add_argument("--json", action="store_true", help="print the map as JSON")
+
     serve = sub.add_parser(
         "serve",
         help="Run the platform API (Dhanvant)",
@@ -216,6 +227,9 @@ def _scan_code(args: argparse.Namespace) -> int:
         else:
             print(payload)
     else:
+        from datatrail.scanner.code.prisma import load_schema
+
+        schema = load_schema(args.path) if any(s.model for s in sinks) else None
         reaching: dict = {}
         for fl in flows:
             reaching.setdefault(fl.sink, []).append(fl)
@@ -227,6 +241,9 @@ def _scan_code(args: argparse.Namespace) -> int:
                 print(f"  {f.line:>4}:{f.column:<3} {route:<28} {f.symbol:<40} {hints}")
             for s in (s for s in sinks if s.file == file):
                 target = f"model {s.model}" if s.model else (f"host {s.host}" if s.host else "")
+                table = schema.table_for(s.model) if schema and s.model else None
+                if table:
+                    target += f" -> table {table}"
                 line = f"  {s.line:>4}:{s.column:<3} -> {s.sink_type.value:<9} {s.symbol} {target}"
                 print(line.rstrip())
                 for fl in reaching.get(s, []):
@@ -244,6 +261,40 @@ def _scan_code(args: argparse.Namespace) -> int:
         file=sys.stderr,
     )
     for file, error in report.errors.items():
+        print(f"  ! {file}: {error}", file=sys.stderr)
+    return 0
+
+
+def _prisma_map(args: argparse.Namespace) -> int:
+    from dataclasses import asdict
+
+    from datatrail.scanner.code.prisma import load_schema
+
+    if not args.path.exists():
+        print(f"no such file or folder: {args.path}", file=sys.stderr)
+        return 2
+    schema = load_schema(args.path)
+    if not schema.files:
+        print(f"no .prisma files under {args.path}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps([asdict(f) for f in schema.fields], indent=2))
+    else:
+        width = max((len(f.model) + len(f.field) + 1 for f in schema.fields), default=0)
+        current = None
+        for f in schema.fields:
+            if f.file != current:
+                current = f.file
+                print(f"\n{f.file}")
+            table = f"{f.schema}.{f.table}" if f.schema else f.table
+            print(f"  {f.model + '.' + f.field:<{width}}  -> {table}.{f.column}")
+    print(
+        f"\n{len(schema.files)} schema files, {len(schema.tables)} models, "
+        f"{len(schema.fields)} columns",
+        file=sys.stderr,
+    )
+    for file, error in schema.errors.items():
         print(f"  ! {file}: {error}", file=sys.stderr)
     return 0
 
@@ -273,6 +324,8 @@ def main(argv: list[str] | None = None) -> int:
         return _scan_db(args)
     if args.command == "scan-code":
         return _scan_code(args)
+    if args.command == "prisma-map":
+        return _prisma_map(args)
     if args.command == "serve":
         return _serve(args)
     print(f"`{args.command}` is not implemented yet: {STUBS[args.command]}", file=sys.stderr)

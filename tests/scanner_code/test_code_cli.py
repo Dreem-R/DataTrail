@@ -109,3 +109,23 @@ def test_scan_code_extra_sources(capsys):
 def test_scan_code_missing_path(tmp_path, capsys):
     assert main(["scan-code", str(tmp_path / "nope")]) == 2
     assert "no such file" in capsys.readouterr().err
+
+
+def test_prisma_map_cli(capsys):
+    assert main(["prisma-map", str(FIXTURE.parent / "prisma_multi")]) == 0
+    out, err = capsys.readouterr()
+    assert "Contact.birthDate  -> crm.contacts.birth_date" in out
+    assert "3 schema files, 2 models, 8 columns" in err
+
+
+def test_prisma_map_cli_json_and_errors(tmp_path, capsys):
+    assert main(["prisma-map", str(FIXTURE), "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert {"model": "User", "field": "mobile", "column": "mobile_no"}.items() <= rows[3].items()
+    assert main(["prisma-map", str(tmp_path)]) == 1
+    assert main(["prisma-map", str(tmp_path / "missing")]) == 2
+
+
+def test_scan_code_names_the_table_behind_each_prisma_write(capsys):
+    assert main(["scan-code", str(FIXTURE)]) == 0
+    assert "prisma.user.create model user -> table users" in capsys.readouterr().out
