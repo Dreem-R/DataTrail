@@ -1,0 +1,45 @@
+
+src/controllers/article.controller.ts
+    32:38  GET /articles                req.query                                -
+    51:16  GET /articles/feed           req.query.offset                         -
+    52:16  GET /articles/feed           req.query.limit                          -
+    73:41  POST /articles               req.body.article                         -
+    92:40  GET /articles/:slug          req.params.slug                          -
+   116:9   PUT /articles/:slug          req.body.article                         -
+   117:9   PUT /articles/:slug          req.params.slug                          -
+   138:27  DELETE /articles/:slug       req.params.slug                          -
+   158:51  GET /articles/:slug/comments req.params.slug                          -
+   180:9   POST /articles/:slug/comments req.body.comment.body                    -
+   181:9   POST /articles/:slug/comments req.params.slug                          -
+   203:34  DELETE /articles/:slug/comments/:id req.params.id                            -
+   223:45  POST /articles/:slug/favorite req.params.slug                          -
+   243:47  DELETE /articles/:slug/favorite req.params.slug                          -
+
+src/controllers/auth.controller.ts
+    16:35  POST /users                  req.body.user                            -
+    32:30  POST /users/login            req.body.user                            -
+    63:35  PUT /user                    req.body.user                            -
+
+src/controllers/profile.controller.ts
+    19:40  GET /profiles/:username      req.params?.username                     NAME
+    39:40  POST /profiles/:username/follow req.params?.username                     NAME
+    59:42  DELETE /profiles/:username/follow req.params.username                      NAME
+
+src/index.ts
+    59:3   -> logger    console.info
+
+src/services/article.service.ts
+   201:53  -> orm_write prisma.article.create model article -> table Article
+   295:9   -> orm_write prisma.article.update model article -> table Article
+   339:32  -> orm_write prisma.article.update model article -> table Article
+   464:25  -> orm_write prisma.comment.create model comment -> table Comment
+   528:40  -> orm_write prisma.article.update model article -> table Article
+   576:40  -> orm_write prisma.article.update model article -> table Article
+
+src/services/auth.service.ts
+    60:22  -> orm_write prisma.user.create model user -> table User
+   152:22  -> orm_write prisma.user.update model user -> table User
+
+src/services/profile.service.ts
+    26:25  -> orm_write prisma.user.update model user -> table User
+    48:25  -> orm_write prisma.user.update model user -> table User

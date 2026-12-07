@@ -1,0 +1,4 @@
+
+29 files, 20 request-field reads, 3 look like personal data; 11 sinks, 0 field-to-sink flows (0 carry personal data)
+
+1 schema files, 4 models, 22 columns
