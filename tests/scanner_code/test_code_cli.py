@@ -53,6 +53,17 @@ def test_scan_code_text_output(capsys):
     assert "req.query.pan" in out and "PAN" in out
     assert 'req.query?.["city"]' in out  # printed even though it is not personal data
     assert "2 files, 14 request-field reads, 10 look like personal data" in err
+    assert "5 sinks, 8 field-to-sink flows (6 carry personal data)" in err
+
+
+def test_scan_code_text_output_shows_sinks_and_what_reaches_them(capsys):
+    assert main(["scan-code", str(FIXTURE)]) == 0
+    out = capsys.readouterr().out
+    assert "-> orm_write prisma.user.create model user" in out
+    assert "<- req.body: phone as mobile  MOBILE" in out
+    assert "-> http_out  axios.post host psp.example.in" in out
+    assert "<- req.body: (whole object)" in out
+    assert "-> logger    console.log\n" in out  # a sink no request data reaches
 
 
 def test_scan_code_pii_only_hides_other_fields(capsys):
@@ -60,13 +71,25 @@ def test_scan_code_pii_only_hides_other_fields(capsys):
     out = capsys.readouterr().out
     assert "city" not in out
     assert "email" in out
+    assert "axios.post" not in out  # only the whole body reaches it
+    assert "prisma.user.create" in out
 
 
 def test_scan_code_json_and_out(tmp_path, capsys):
     assert main(["scan-code", str(FIXTURE), "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert len(rows) == 10
-    assert {r["location"]["kind"] for r in rows} == {"code_field"}
+    kinds = [r["location"]["kind"] for r in rows]
+    assert kinds.count("code_field") == 10
+    assert kinds.count("code_sink") == 6
+    sink_rows = {
+        (r["element"], r["location"]["symbol"], r["location"]["sink_type"])
+        for r in rows
+        if r["location"]["kind"] == "code_sink"
+    }
+    assert ("MOBILE", "prisma.user.create", "orm_write") in sink_rows
+    assert ("EMAIL", "logger.info", "logger") in sink_rows
+    for r in rows:
+        Finding.model_validate(r)  # every row is valid under the contract
 
     out = tmp_path / "findings.json"
     assert main(["scan-code", str(FIXTURE), "--out", str(out)]) == 0

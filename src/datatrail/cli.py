@@ -58,11 +58,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     scan_code = sub.add_parser(
         "scan-code",
-        help="List request fields read by Express handlers (Thomas)",
+        help="List request fields, sinks and the flows between them in an Express app (Thomas)",
         description=(
             "Parse every JavaScript/TypeScript file under PATH with tree-sitter and print each "
-            "req.body.* / req.query.* / req.params.* read, with the element its name points at. "
-            "Only locations and field names are reported, never values."
+            "req.body.* / req.query.* / req.params.* read with the element its name points at, "
+            "each sink (Prisma write, logger call, outbound HTTP call) and the fields that reach "
+            "it. Only locations and field names are reported, never values."
         ),
     )
     scan_code.add_argument("path", type=Path, help="repository, folder or single file to scan")
@@ -76,7 +77,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--pii-only", action="store_true", help="only show fields whose name points at an element"
     )
     scan_code.add_argument(
-        "--json", action="store_true", help="print code_field Findings as JSON instead of text"
+        "--json",
+        action="store_true",
+        help="print code_field and code_sink Findings as JSON instead of text",
     )
     scan_code.add_argument("--out", type=Path, help="write the JSON findings here")
 
@@ -185,7 +188,7 @@ def _scan_db(args: argparse.Namespace) -> int:
 def _scan_code(args: argparse.Namespace) -> int:
     from uuid import uuid4
 
-    from datatrail.scanner.code import element_hints, scan_paths, to_findings
+    from datatrail.scanner.code import element_hints, scan_paths, sink_findings, to_findings
     from datatrail.scanner.code.parser import MissingGrammarError
 
     if not args.path.exists():
@@ -198,33 +201,46 @@ def _scan_code(args: argparse.Namespace) -> int:
         print(exc, file=sys.stderr)
         return 2
 
-    fields = report.fields
+    fields, sinks, flows = report.fields, report.sinks, report.flows
     if args.pii_only:
         fields = [f for f in fields if element_hints(f)]
+        flows = [fl for fl in flows if element_hints(fl.field)]
+        sinks = sorted({fl.sink for fl in flows})
 
     if args.json or args.out:
         scan_id = uuid4()
-        payload = json.dumps(
-            [f.model_dump(mode="json") for f in to_findings(fields, scan_id)], indent=2
-        )
+        findings = to_findings(fields, scan_id) + sink_findings(flows, scan_id)
+        payload = json.dumps([f.model_dump(mode="json") for f in findings], indent=2)
         if args.out:
             args.out.write_text(payload + "\n", encoding="utf-8")
         else:
             print(payload)
     else:
-        current = None
-        for f in fields:
-            if f.file != current:
-                current = f.file
-                print(f"\n{f.file}")
-            hints = ", ".join(e.value for e in element_hints(f)) or "-"
-            route = f.route or "(controller)"
-            print(f"  {f.line:>4}:{f.column:<3} {route:<28} {f.symbol:<40} {hints}")
+        reaching: dict = {}
+        for fl in flows:
+            reaching.setdefault(fl.sink, []).append(fl)
+        for file in sorted({f.file for f in fields} | {s.file for s in sinks}):
+            print(f"\n{file}")
+            for f in (f for f in fields if f.file == file):
+                hints = ", ".join(e.value for e in element_hints(f)) or "-"
+                route = f.route or "(controller)"
+                print(f"  {f.line:>4}:{f.column:<3} {route:<28} {f.symbol:<40} {hints}")
+            for s in (s for s in sinks if s.file == file):
+                target = f"model {s.model}" if s.model else (f"host {s.host}" if s.host else "")
+                line = f"  {s.line:>4}:{s.column:<3} -> {s.sink_type.value:<9} {s.symbol} {target}"
+                print(line.rstrip())
+                for fl in reaching.get(s, []):
+                    name = fl.field.field or "(whole object)"
+                    via = f" as {fl.via}" if fl.via and fl.via != fl.field.leaf else ""
+                    hints = ", ".join(e.value for e in element_hints(fl.field)) or "-"
+                    print(f"{'':16}<- req.{fl.field.source}: {name}{via}  {hints}")
 
     pii = sum(1 for f in report.fields if element_hints(f))
+    pii_flows = sum(1 for fl in report.flows if element_hints(fl.field))
     print(
         f"\n{report.files_scanned} files, {len(report.fields)} request-field reads, "
-        f"{pii} look like personal data",
+        f"{pii} look like personal data; {len(report.sinks)} sinks, "
+        f"{len(report.flows)} field-to-sink flows ({pii_flows} carry personal data)",
         file=sys.stderr,
     )
     for file, error in report.errors.items():
