@@ -1,0 +1,8 @@
+model Company {
+  id       String    @id
+  name     String
+  gstin    String?   @unique
+  contacts Contact[]
+
+  @@schema("public")
+}

@@ -1,0 +1,39 @@
+// Synthetic fixture for the code scanner tests. No real personal data.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL") // postgresql://user:pass@host/db
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// A customer account.
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  mobile    String    @map("mobile_no")
+  address   String?
+  dob       DateTime? @map(name: "date_of_birth")
+  kycStatus KycStatus @default(PENDING) @map("kyc_status")
+  website   String    @default("https://example.in//home")
+  payments  Payment[]
+
+  @@map("users")
+}
+
+model Payment {
+  id     Int    @id @default(autoincrement())
+  upiId  String @map("upi_id")
+  user   User   @relation(fields: [userId], references: [id])
+  userId Int    @map("user_id")
+  tags   String[]
+
+  @@index([userId])
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+}
