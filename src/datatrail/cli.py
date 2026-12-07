@@ -13,6 +13,7 @@ from datatrail import __version__
 
 # Request properties scan-code can track; kept here so --help works without the code extra.
 KNOWN_SOURCES = ("body", "cookies", "headers", "params", "query")
+DEFAULT_SOURCES = ("body", "params", "query")
 
 STUBS = {
     "scan-logs": "Scan log files (Ruchak, scanner.logs)",
@@ -60,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="List request fields read by Express handlers (Thomas)",
         description=(
             "Parse every JavaScript/TypeScript file under PATH with tree-sitter and print each "
-            "req.body.* / req.query.* read, with the element its name points at. "
+            "req.body.* / req.query.* / req.params.* read, with the element its name points at. "
             "Only locations and field names are reported, never values."
         ),
     )
@@ -69,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--source",
         action="append",
         choices=sorted(KNOWN_SOURCES),
-        help="request property to track (repeatable; default: body and query)",
+        help="request property to track (repeatable; default: body, query and params)",
     )
     scan_code.add_argument(
         "--pii-only", action="store_true", help="only show fields whose name points at an element"
@@ -190,7 +191,7 @@ def _scan_code(args: argparse.Namespace) -> int:
     if not args.path.exists():
         print(f"no such file or folder: {args.path}", file=sys.stderr)
         return 2
-    sources = set(args.source) if args.source else {"body", "query"}
+    sources = set(args.source) if args.source else set(DEFAULT_SOURCES)
     try:
         report = scan_paths(args.path, sources)
     except MissingGrammarError as exc:

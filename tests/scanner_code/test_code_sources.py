@@ -101,10 +101,24 @@ def test_shadowed_request_name_in_nested_function_is_ignored():
     assert fields(code) == [("body", "email")]
 
 
-def test_params_only_when_asked():
+def test_params_are_tracked_by_default():
     code = "app.get('/u/:id', (req, res) => { req.params.id; req.body.email; });"
-    assert fields(code) == [("body", "email")]
+    assert fields(code) == [("params", "id"), ("body", "email")]
     assert fields(code, sources={"params"}) == [("params", "id")]
+
+
+def test_destructured_params():
+    code = "router.delete('/users/:userId', (req, res) => { const { userId } = req.params; });"
+    assert fields(code) == [("params", "userId")]
+
+
+def test_other_sources_only_when_asked():
+    code = "app.get('/u', (req, res) => { req.headers.authorization; req.cookies.sid; });"
+    assert fields(code) == []
+    assert fields(code, sources={"headers", "cookies"}) == [
+        ("headers", "authorization"),
+        ("cookies", "sid"),
+    ]
 
 
 def test_unknown_source_is_rejected():
@@ -140,6 +154,7 @@ def test_scan_paths_over_fixture_app():
         (users, "query", "pan", "GET /users/search"),
         (users, "query", "city", "GET /users/search"),
         (users, "body", "dob", "PUT /users/:id"),
+        (users, "params", "id", "PUT /users/:id"),
         (users, "body", "aadhaar", "PATCH /users/:id/kyc"),
         (users, "body", "pan_no", "PATCH /users/:id/kyc"),
     }

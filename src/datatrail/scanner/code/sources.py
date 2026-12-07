@@ -1,7 +1,8 @@
 """Find request fields read by Express handlers: the sources of the taint engine.
 
 Week 0 spike (ROADMAP section 1): parse Express routes with tree-sitter and list
-every `req.body.*` / `req.query.*` access. Handled shapes:
+every `req.body.*` / `req.query.*` access; `req.params.*` is tracked too
+(SCRUM-17). Handled shapes:
 
     req.body.email                       member access, any depth (req.body.user.name)
     req.body?.email, req.body["email"]   optional chaining, string subscripts
@@ -22,7 +23,8 @@ from pathlib import Path
 
 from datatrail.scanner.code.parser import ParsedFile, iter_source_files, parse_file
 
-DEFAULT_SOURCES = frozenset({"body", "query"})
+# Route parameters (/users/:id) are client input too, so they are tracked by default.
+DEFAULT_SOURCES = frozenset({"body", "query", "params"})
 KNOWN_SOURCES = frozenset({"body", "query", "params", "headers", "cookies"})
 
 ROUTE_METHODS = frozenset(

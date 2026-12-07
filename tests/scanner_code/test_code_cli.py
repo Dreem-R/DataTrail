@@ -11,13 +11,19 @@ from datatrail import cli  # noqa: E402
 from datatrail.cli import main  # noqa: E402
 from datatrail.common.elements import Element  # noqa: E402
 from datatrail.common.finding import Finding  # noqa: E402
-from datatrail.scanner.code import KNOWN_SOURCES, scan_paths, to_findings  # noqa: E402
+from datatrail.scanner.code import (  # noqa: E402
+    DEFAULT_SOURCES,
+    KNOWN_SOURCES,
+    scan_paths,
+    to_findings,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "express_app"
 
 
 def test_cli_source_choices_match_the_scanner():
     assert set(cli.KNOWN_SOURCES) == KNOWN_SOURCES
+    assert set(cli.DEFAULT_SOURCES) == DEFAULT_SOURCES
 
 
 def test_findings_use_field_names_and_carry_no_values():
@@ -46,7 +52,7 @@ def test_scan_code_text_output(capsys):
     assert "POST /users" in out
     assert "req.query.pan" in out and "PAN" in out
     assert 'req.query?.["city"]' in out  # printed even though it is not personal data
-    assert "2 files, 13 request-field reads, 10 look like personal data" in err
+    assert "2 files, 14 request-field reads, 10 look like personal data" in err
 
 
 def test_scan_code_pii_only_hides_other_fields(capsys):
@@ -68,6 +74,9 @@ def test_scan_code_json_and_out(tmp_path, capsys):
 
 
 def test_scan_code_extra_sources(capsys):
+    assert main(["scan-code", str(FIXTURE)]) == 0
+    assert "req.params.id" in capsys.readouterr().out  # tracked by default
+
     assert main(["scan-code", str(FIXTURE), "--source", "params"]) == 0
     out = capsys.readouterr().out
     assert "req.params.id" in out
