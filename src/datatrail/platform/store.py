@@ -14,6 +14,7 @@ sent, so a failed run never changes the inventory (NFR-08).
 
 import os
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Protocol
@@ -21,6 +22,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from datatrail.common.elements import Element
 from datatrail.common.finding import Finding, ScannerKind
 from datatrail.platform.health import DATABASE_URL_ENV
 
@@ -79,6 +81,27 @@ class Scan(BaseModel):
     started_at: datetime | None = None
     finished_at: datetime | None = None
     findings: int = Field(default=0, description="Findings stored for this scan so far")
+
+
+class StoredFinding(Finding):
+    """A Finding as the platform stored it: the contract plus its row id and arrival time."""
+
+    id: int
+    received_at: datetime
+
+
+LocationKind = str  # column | code_field | code_sink | log_file
+
+
+@dataclass(frozen=True)
+class FindingFilter:
+    """Filters for GET /findings. None means "any"."""
+
+    element: Element | None = None
+    scan_id: UUID | None = None
+    scanner: ScannerKind | None = None
+    location_kind: LocationKind | None = None
+    project: str | None = None
 
 
 class ScanNotFound(LookupError):
@@ -158,6 +181,9 @@ class Store(Protocol):
         self, scan_id: UUID, status: ScanStatus, error: str | None = None
     ) -> Scan: ...
     def add_findings(self, scan_id: UUID, findings: list[Finding]) -> int: ...
+    def list_findings(
+        self, filters: FindingFilter, limit: int = 50, offset: int = 0
+    ) -> tuple[list[StoredFinding], int]: ...
 
 
 class MemoryStore:
@@ -210,6 +236,26 @@ class MemoryStore:
         now = _now()
         self.findings += [(start + i + 1, now, f) for i, f in enumerate(findings)]
         return self.get_scan(scan_id).findings
+
+    def list_findings(self, filters: FindingFilter, limit: int = 50, offset: int = 0):
+        def keep(f: Finding) -> bool:
+            return (
+                (filters.element is None or f.element == filters.element)
+                and (filters.scan_id is None or f.scan_id == filters.scan_id)
+                and (filters.scanner is None or f.scanner == filters.scanner)
+                and (filters.location_kind is None or f.location.kind == filters.location_kind)
+                and (
+                    filters.project is None
+                    or (
+                        f.scan_id in self.scans and self.scans[f.scan_id].project == filters.project
+                    )
+                )
+            )
+
+        matched = [(i, at, f) for i, at, f in self.findings if keep(f)]
+        page = matched[offset : offset + limit]
+        items = [StoredFinding(**f.model_dump(), id=i, received_at=at) for i, at, f in page]
+        return items, len(matched)
 
 
 _SCAN_COLUMNS = (
@@ -323,6 +369,31 @@ class PostgresStore:
                     rows,
                 )
             return self._get(conn, scan_id).findings
+
+    def list_findings(self, filters: FindingFilter, limit: int = 50, offset: int = 0):
+        where, params = [], []
+        for column, value in (
+            ("element", filters.element),
+            ("scan_id", filters.scan_id),
+            ("scanner", filters.scanner),
+            ("location_kind", filters.location_kind),
+        ):
+            if value is not None:
+                where.append(f"{column} = %s")
+                params.append(value.value if isinstance(value, StrEnum) else value)
+        if filters.project is not None:
+            where.append("scan_id IN (SELECT id FROM scans WHERE project = %s)")
+            params.append(filters.project)
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        with self._conn() as conn:
+            total = conn.execute(f"SELECT count(*) AS n FROM findings{clause}", params).fetchone()
+            rows = conn.execute(
+                "SELECT id, received_at, schema_version, scan_id, scanner, scanner_version, "
+                "element, confidence, location, evidence, value_signature "
+                f"FROM findings{clause} ORDER BY id LIMIT %s OFFSET %s",
+                (*params, limit, offset),
+            ).fetchall()
+        return [StoredFinding.model_validate(r) for r in rows], total["n"]
 
 
 def default_store(env: dict[str, str] | None = None) -> Store:
