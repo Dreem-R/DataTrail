@@ -1,0 +1,21 @@
+[
+  {
+    "scan_id": "PASTE-THE-SCAN-ID-HERE",
+    "scanner": "db",
+    "scanner_version": "0.1.0",
+    "element": "AADHAAR",
+    "confidence": 0.93,
+    "location": {
+      "kind": "column",
+      "db": "demo_fintech",
+      "schema_name": "public",
+      "table": "customers",
+      "column": "aadhaar_no"
+    },
+    "evidence": {
+      "sampled_rows": 500,
+      "matches": 212,
+      "validator": "verhoeff"
+    }
+  }
+]
