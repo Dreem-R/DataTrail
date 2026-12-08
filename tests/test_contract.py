@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from datatrail.cli import main
-from datatrail.common import Element, Finding
+from datatrail.common import SCHEMA_VERSION, Element, Finding
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,13 +67,49 @@ def test_confidence_must_be_between_0_and_1(confidence):
         Finding.model_validate(_column_finding(confidence=confidence))
 
 
-def test_committed_json_schema_is_up_to_date():
+def _export_schema_module():
     script = ROOT / "scripts" / "export_schema.py"
     spec = importlib.util.spec_from_file_location("export_schema", script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_committed_json_schema_is_up_to_date():
+    module = _export_schema_module()
     committed = (ROOT / "schemas/finding.schema.json").read_text(encoding="utf-8")
     assert committed == module.render(), "Run `python scripts/export_schema.py` and commit."
+
+
+def test_contract_changes_bump_schema_version():
+    """The lock pins each released SCHEMA_VERSION to one schema (schemas/README.md)."""
+    module = _export_schema_module()
+    lock = module.read_lock()
+    assert SCHEMA_VERSION in lock, (
+        f"SCHEMA_VERSION {SCHEMA_VERSION} is not in schemas/finding.schema.lock.json: "
+        "run `python scripts/export_schema.py` and commit."
+    )
+    assert lock[SCHEMA_VERSION] == module.fingerprint(), (
+        f"The Finding models changed but SCHEMA_VERSION is still {SCHEMA_VERSION}: "
+        "bump it (see schemas/README.md) and run `python scripts/export_schema.py`."
+    )
+    assert len(set(lock.values())) == len(lock), "two versions share one schema"
+
+
+def test_export_script_refuses_to_rewrite_a_released_version(tmp_path, monkeypatch, capsys):
+    module = _export_schema_module()
+    monkeypatch.setattr(module, "OUT", tmp_path / "finding.schema.json")
+    monkeypatch.setattr(module, "LOCK", tmp_path / "finding.schema.lock.json")
+
+    module.LOCK.write_text(module.render_lock({SCHEMA_VERSION: "0" * 64}), encoding="utf-8")
+    assert module.main() == 1
+    assert "Bump SCHEMA_VERSION" in capsys.readouterr().err
+    assert not module.OUT.exists()
+
+    module.LOCK.write_text(module.render_lock({"0.0.1": "f" * 64}), encoding="utf-8")
+    assert module.main() == 0
+    assert module.read_lock() == {"0.0.1": "f" * 64, SCHEMA_VERSION: module.fingerprint()}
+    assert module.OUT.read_text(encoding="utf-8") == module.render()
 
 
 def test_cli_stub_reports_not_implemented(capsys):
