@@ -8,6 +8,7 @@ Interactive OpenAPI docs are served at /docs (NFR-12).
     GET   /scans[/{id}]      scan status and progress
     PATCH /scans/{id}        move a scan: queued -> running -> done | failed
     POST  /scans/{id}/findings   store metadata-only Findings (FR-09)
+    GET   /findings          list findings with filters, paginated (FR-14)
 """
 
 from contextlib import asynccontextmanager

@@ -6,8 +6,10 @@ from uuid import UUID
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel
 
-from datatrail.common import Finding
+from datatrail.common import Element, Finding
+from datatrail.common.finding import ScannerKind
 from datatrail.platform.store import (
+    FindingFilter,
     FindingMismatch,
     InvalidTransition,
     Scan,
@@ -17,11 +19,19 @@ from datatrail.platform.store import (
     ScanStatus,
     ScanStatusUpdate,
     Store,
+    StoredFinding,
 )
 
 router = APIRouter()
 
 MAX_FINDINGS_PER_REQUEST = 5000
+
+
+class FindingPage(BaseModel):
+    items: list[StoredFinding]
+    total: int  # matches for the filters, across all pages
+    limit: int
+    offset: int
 
 
 class FindingsAccepted(BaseModel):
@@ -115,3 +125,25 @@ def add_findings(
         detail = [{"loc": ["body", exc.index], "msg": str(exc), "type": "finding_mismatch"}]
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail) from None
     return FindingsAccepted(scan_id=scan_id, accepted=len(findings), total=total)
+
+
+@router.get("/findings", tags=["findings"])
+def list_findings(
+    request: Request,
+    element: Element | None = None,
+    scan_id: UUID | None = None,
+    scanner: ScannerKind | None = None,
+    location_kind: Annotated[
+        str | None, Query(pattern="^(column|code_field|code_sink|log_file)$")
+    ] = None,
+    project: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> FindingPage:
+    """Stored findings, oldest first, for the data inventory (FR-14).
+
+    Every filter is optional; `total` counts all matches so the client can page.
+    """
+    filters = FindingFilter(element, scan_id, scanner, location_kind, project)
+    items, total = _store(request).list_findings(filters, limit=limit, offset=offset)
+    return FindingPage(items=items, total=total, limit=limit, offset=offset)
