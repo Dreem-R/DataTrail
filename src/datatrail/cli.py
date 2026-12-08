@@ -91,6 +91,20 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8000, help="port to listen on (default 8000)")
     serve.add_argument("--reload", action="store_true", help="restart on code changes (dev only)")
 
+    migrate = sub.add_parser(
+        "migrate",
+        help="Create or update the platform database tables (Dhanvant)",
+        description=(
+            "Apply pending migrations (scans, findings, lineage nodes and edges) to the "
+            "platform PostgreSQL. Safe to run more than once."
+        ),
+    )
+    migrate.add_argument(
+        "--database-url",
+        default=os.environ.get("DATATRAIL_DATABASE_URL"),
+        help="PostgreSQL URL (default: $DATATRAIL_DATABASE_URL)",
+    )
+
     for name, help_text in STUBS.items():
         sub.add_parser(name, help=help_text)
     return parser
@@ -244,6 +258,28 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _migrate(args: argparse.Namespace) -> int:
+    if not args.database_url:
+        print("set --database-url or DATATRAIL_DATABASE_URL", file=sys.stderr)
+        return 2
+    try:
+        from datatrail.platform.db import applied, connect, migrate
+    except ImportError:
+        print('migrate needs the db extra: pip install -e ".[db]"', file=sys.stderr)
+        return 2
+    try:
+        with connect(args.database_url) as conn:
+            done = migrate(conn)
+            current = applied(conn)
+    except Exception as exc:  # never echo the URL: it may hold a password
+        print(f"migration failed: {type(exc).__name__}", file=sys.stderr)
+        return 1
+    if done:
+        print(f"applied {', '.join(done)}")
+    print(f"database is at migration {current[-1] if current else 'none'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -258,6 +294,8 @@ def main(argv: list[str] | None = None) -> int:
         return _scan_code(args)
     if args.command == "serve":
         return _serve(args)
+    if args.command == "migrate":
+        return _migrate(args)
     print(f"`{args.command}` is not implemented yet: {STUBS[args.command]}", file=sys.stderr)
     return 2
 

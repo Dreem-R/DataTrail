@@ -115,3 +115,22 @@ def test_downstream_depth_limit_and_isolated_nodes(pg):
     assert len(downstream(pg, ids["req.body.mobile"], max_depth=1)) == 2
     assert downstream(pg, ids["app.public.orders.total"]) == []
 
+
+def test_migrate_cli(pg_url, capsys):
+    from datatrail.cli import main
+
+    assert main(["migrate", "--database-url", pg_url]) == 0
+    assert "applied 0001" in capsys.readouterr().out
+    assert main(["migrate", "--database-url", pg_url]) == 0
+    out = capsys.readouterr().out
+    assert "applied" not in out and "at migration 0001" in out
+
+
+def test_migrate_cli_errors_never_echo_the_url(monkeypatch, capsys):
+    from datatrail.cli import main
+
+    monkeypatch.delenv("DATATRAIL_DATABASE_URL", raising=False)
+    assert main(["migrate", "--database-url", ""]) == 2
+    secret = "postgresql://u:s3cret@127.0.0.1:1/db"
+    assert main(["migrate", "--database-url", secret]) == 1
+    assert "s3cret" not in capsys.readouterr().err
