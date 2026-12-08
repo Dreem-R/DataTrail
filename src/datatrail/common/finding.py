@@ -5,9 +5,10 @@ hashes. They must never carry raw personal data, which is why every model
 forbids extra fields.
 
 If you change these models:
-  1. bump SCHEMA_VERSION,
+  1. bump SCHEMA_VERSION (rules in schemas/README.md),
   2. run `python scripts/export_schema.py`,
   3. get review from all four owners.
+CI fails if the models change without a bump (tests/test_contract.py).
 """
 
 from enum import StrEnum
