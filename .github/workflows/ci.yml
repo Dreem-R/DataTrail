@@ -35,13 +35,23 @@ jobs:
           cache: pip
       - name: Install
         # Every module's extra, so no module's tests are silently skipped in CI.
-        run: pip install -e ".[dev,db,code,platform]"
+        run: pip install -e ".[dev,db,code,platform,eval]"
       - name: Lint
         run: ruff check .
       - name: Format
         run: ruff format --check .
       - name: Test
-        run: pytest --cov=datatrail --cov-report=term-missing
+        run: |
+          set -o pipefail
+          pytest --cov=datatrail --cov-report=term-missing -rs | tee pytest.log
+      - name: Every module's tests ran
+        # A test that skips because an extra or the test database is missing in CI
+        # would hide a broken module, so treat that as a failure.
+        run: |
+          if grep -E "^SKIPPED .*(could not import|DATATRAIL_TEST_DSN)" pytest.log; then
+            echo "::error::Tests were skipped for a missing dependency or database (listed above)."
+            exit 1
+          fi
 
   compose:
     # Smoke test of deploy/: build the API image, start the whole stack and
@@ -65,3 +75,30 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose -f deploy/docker-compose.yml down -v
+
+  dashboard:
+    # Lint for dashboard/ (Parthiv). Each step runs once dashboard/package.json exists.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - name: No dashboard code yet
+        if: hashFiles('dashboard/package.json') == ''
+        run: echo "dashboard/ has no package.json yet; nothing to lint."
+      - uses: actions/setup-node@v4
+        if: hashFiles('dashboard/package.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Install
+        if: hashFiles('dashboard/package.json') != ''
+        run: npm ci
+      - name: ESLint
+        if: hashFiles('dashboard/package.json') != ''
+        run: npx eslint .
+      - name: Prettier
+        if: hashFiles('dashboard/package.json') != ''
+        run: npx prettier --check .
