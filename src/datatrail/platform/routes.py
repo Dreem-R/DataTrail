@@ -1,13 +1,17 @@
-"""HTTP routes for scans (FR-04)."""
+"""HTTP routes for scans (FR-04) and the findings they send (FR-09)."""
 
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Body, HTTPException, Query, Request, Response, status
+from pydantic import BaseModel
 
+from datatrail.common import Finding
 from datatrail.platform.store import (
+    FindingMismatch,
     InvalidTransition,
     Scan,
+    ScanClosed,
     ScanCreate,
     ScanNotFound,
     ScanStatus,
@@ -16,6 +20,14 @@ from datatrail.platform.store import (
 )
 
 router = APIRouter()
+
+MAX_FINDINGS_PER_REQUEST = 5000
+
+
+class FindingsAccepted(BaseModel):
+    scan_id: UUID
+    accepted: int
+    total: int  # findings stored for this scan so far
 
 
 def _store(request: Request) -> Store:
@@ -69,3 +81,37 @@ def update_scan_status(scan_id: UUID, body: ScanStatusUpdate, request: Request) 
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"scan {scan_id} not found") from None
     except InvalidTransition as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+
+
+@router.post(
+    "/scans/{scan_id}/findings",
+    status_code=status.HTTP_201_CREATED,
+    tags=["findings"],
+    responses={
+        404: {"description": "No such scan"},
+        409: {"description": "The scan is done or failed"},
+        422: {"description": "A finding breaks the contract or belongs to another scan"},
+    },
+)
+def add_findings(
+    scan_id: UUID,
+    request: Request,
+    findings: Annotated[list[Finding], Body(max_length=MAX_FINDINGS_PER_REQUEST)],
+) -> FindingsAccepted:
+    """Store a batch of findings for a queued or running scan.
+
+    Each item is validated against the Finding contract (schemas/finding.schema.json).
+    Unknown fields are refused, so a raw value can never be stored (FR-09, NFR-01).
+    The batch is stored whole or not at all.
+    """
+    store = _store(request)
+    try:
+        total = store.add_findings(scan_id, findings)
+    except ScanNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"scan {scan_id} not found") from None
+    except ScanClosed as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+    except FindingMismatch as exc:
+        detail = [{"loc": ["body", exc.index], "msg": str(exc), "type": "finding_mismatch"}]
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail) from None
+    return FindingsAccepted(scan_id=scan_id, accepted=len(findings), total=total)
