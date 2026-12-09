@@ -1,0 +1,11 @@
+model Contact {
+  id        String   @id @default(uuid())
+  fullName  String   @map("full_name")
+  phone     String
+  birthDate DateTime @map("birth_date")
+  company   Company  @relation(fields: [companyId], references: [id])
+  companyId String   @map("company_id")
+
+  @@map("contacts")
+  @@schema("crm")
+}

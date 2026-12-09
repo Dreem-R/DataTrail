@@ -1,0 +1,24 @@
+
+prisma/schema.prisma
+  Article.id           -> Article.id
+  Article.slug         -> Article.slug
+  Article.title        -> Article.title
+  Article.description  -> Article.description
+  Article.body         -> Article.body
+  Article.createdAt    -> Article.createdAt
+  Article.updatedAt    -> Article.updatedAt
+  Article.authorId     -> Article.authorId
+  Comment.id           -> Comment.id
+  Comment.createdAt    -> Comment.createdAt
+  Comment.updatedAt    -> Comment.updatedAt
+  Comment.body         -> Comment.body
+  Comment.articleId    -> Comment.articleId
+  Comment.authorId     -> Comment.authorId
+  Tag.id               -> Tag.id
+  Tag.name             -> Tag.name
+  User.id              -> User.id
+  User.email           -> User.email
+  User.username        -> User.username
+  User.password        -> User.password
+  User.image           -> User.image
+  User.bio             -> User.bio

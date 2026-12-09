@@ -1,0 +1,65 @@
+[
+  {
+    "schema_version": "0.1.0",
+    "scan_id": "1c6414f4-e198-4558-be01-13fe89928cef",
+    "scanner": "code",
+    "scanner_version": "0.1.0",
+    "element": "NAME",
+    "confidence": 0.5,
+    "location": {
+      "kind": "code_field",
+      "file": "src/controllers/profile.controller.ts",
+      "line": 19,
+      "symbol": "req.params?.username"
+    },
+    "evidence": {
+      "sampled_rows": null,
+      "matches": null,
+      "validator": null,
+      "name_hint": true
+    },
+    "value_signature": null
+  },
+  {
+    "schema_version": "0.1.0",
+    "scan_id": "1c6414f4-e198-4558-be01-13fe89928cef",
+    "scanner": "code",
+    "scanner_version": "0.1.0",
+    "element": "NAME",
+    "confidence": 0.5,
+    "location": {
+      "kind": "code_field",
+      "file": "src/controllers/profile.controller.ts",
+      "line": 39,
+      "symbol": "req.params?.username"
+    },
+    "evidence": {
+      "sampled_rows": null,
+      "matches": null,
+      "validator": null,
+      "name_hint": true
+    },
+    "value_signature": null
+  },
+  {
+    "schema_version": "0.1.0",
+    "scan_id": "1c6414f4-e198-4558-be01-13fe89928cef",
+    "scanner": "code",
+    "scanner_version": "0.1.0",
+    "element": "NAME",
+    "confidence": 0.5,
+    "location": {
+      "kind": "code_field",
+      "file": "src/controllers/profile.controller.ts",
+      "line": 59,
+      "symbol": "req.params.username"
+    },
+    "evidence": {
+      "sampled_rows": null,
+      "matches": null,
+      "validator": null,
+      "name_hint": true
+    },
+    "value_signature": null
+  }
+]
