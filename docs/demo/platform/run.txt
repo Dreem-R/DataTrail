@@ -1,0 +1,128 @@
+
+== 1. The stack is up
+GET /health -> 200
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "schema_version": "0.1.0",
+  "store": "postgres",
+  "checks": {
+    "postgres": {
+      "status": "ok",
+      "latency_ms": 3.8
+    },
+    "redis": {
+      "status": "skipped",
+      "detail": "DATATRAIL_REDIS_URL not set"
+    }
+  }
+}
+
+== 2. Create a scan
+POST /scans -> 201
+{
+  "id": "a1c9d13e-97f2-4187-b299-c2abc62da3cb",
+  "project": "fintech-demo",
+  "data_source": "demo_fintech",
+  "scanner": "db",
+  "status": "queued",
+  "attempts": 0,
+  "error": null,
+  "created_at": "2026-12-08T04:52:42.341000Z",
+  "started_at": null,
+  "finished_at": null,
+  "findings": 0
+}
+
+== 3. The scanner starts it
+PATCH /scans/a1c9d13e-97f2-4187-b299-c2abc62da3cb -> 200
+{
+  "id": "a1c9d13e-97f2-4187-b299-c2abc62da3cb",
+  "project": "fintech-demo",
+  "data_source": "demo_fintech",
+  "scanner": "db",
+  "status": "running",
+  "attempts": 1,
+  "error": null,
+  "created_at": "2026-12-08T04:52:42.341000Z",
+  "started_at": "2026-12-08T04:52:42.354185Z",
+  "finished_at": null,
+  "findings": 0
+}
+
+== 4. Send a sample finding
+POST /scans/a1c9d13e-97f2-4187-b299-c2abc62da3cb/findings -> 201
+{
+  "scan_id": "a1c9d13e-97f2-4187-b299-c2abc62da3cb",
+  "accepted": 1,
+  "total": 1
+}
+
+== 5. Read it back
+GET /findings?scan_id=a1c9d13e-97f2-4187-b299-c2abc62da3cb -> 200
+{
+  "items": [
+    {
+      "schema_version": "0.1.0",
+      "scan_id": "a1c9d13e-97f2-4187-b299-c2abc62da3cb",
+      "scanner": "db",
+      "scanner_version": "0.1.0",
+      "element": "AADHAAR",
+      "confidence": 0.93,
+      "location": {
+        "kind": "column",
+        "db": "demo_fintech",
+        "schema_name": "public",
+        "table": "customers",
+        "column": "aadhaar_no"
+      },
+      "evidence": {
+        "sampled_rows": 500,
+        "matches": 212,
+        "validator": "verhoeff",
+        "name_hint": false
+      },
+      "value_signature": null,
+      "id": 1,
+      "received_at": "2026-12-08T04:52:42.373000Z"
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0
+}
+
+== 6. A finding with a raw value is rejected
+POST /scans/a1c9d13e-97f2-4187-b299-c2abc62da3cb/findings -> 422
+{
+  "detail": [
+    {
+      "type": "extra_forbidden",
+      "loc": [
+        "body",
+        0,
+        "value"
+      ],
+      "msg": "Extra inputs are not permitted"
+    }
+  ]
+}
+Nothing was stored, and the value is not echoed back.
+
+== 7. The scan finishes
+PATCH /scans/a1c9d13e-97f2-4187-b299-c2abc62da3cb -> 200
+{
+  "id": "a1c9d13e-97f2-4187-b299-c2abc62da3cb",
+  "project": "fintech-demo",
+  "data_source": "demo_fintech",
+  "scanner": "db",
+  "status": "done",
+  "attempts": 1,
+  "error": null,
+  "created_at": "2026-12-08T04:52:42.341000Z",
+  "started_at": "2026-12-08T04:52:42.354185Z",
+  "finished_at": "2026-12-08T04:52:42.429682Z",
+  "findings": 1
+}
+
+Demo passed: scan created, finding stored and read back, raw value refused.

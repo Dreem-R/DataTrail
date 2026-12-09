@@ -53,3 +53,30 @@ def test_dockerfile_runs_serve_as_non_root():
 def test_env_example_has_no_real_secret():
     example = (DEPLOY / ".env.example").read_text(encoding="utf-8")
     assert "POSTGRES_PASSWORD=change-me" in example
+
+
+ROOT = DEPLOY.parent
+
+
+@pytest.fixture(scope="module")
+def ci() -> dict:
+    return yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+
+
+def test_ci_installs_every_module_extra(ci):
+    import re
+    import tomllib
+
+    extras = set(
+        tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["optional-dependencies"]
+    )
+    install = next(s["run"] for s in ci["jobs"]["python"]["steps"] if s.get("name") == "Install")
+    installed = set(re.search(r"\.\[([^\]]+)\]", install).group(1).split(","))
+    # nlp (spaCy) has no tests yet; add it here and in ci.yml when it does.
+    assert installed == extras - {"nlp"}
+
+
+def test_ci_fails_when_tests_skip_for_a_missing_dependency(ci):
+    names = [s.get("name") for s in ci["jobs"]["python"]["steps"]]
+    assert "Every module's tests ran" in names
+    assert ci["jobs"]["python"]["env"]["DATATRAIL_TEST_DSN"].startswith("postgresql://")

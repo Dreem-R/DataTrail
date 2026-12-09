@@ -38,6 +38,23 @@ Stop it with `docker compose -f deploy/docker-compose.yml down`. Add `-v` to del
 
 All host ports bind to `127.0.0.1`, so nothing is reachable from the network. If a local PostgreSQL already uses 5432, set `POSTGRES_PORT=5433` in `deploy/.env`.
 
+## The API
+
+Swagger UI is at <http://localhost:8000/docs> and the OpenAPI spec at `/openapi.json`.
+
+| Endpoint | What |
+|---|---|
+| `GET /health` | Status of the service, PostgreSQL and Redis, and which store is in use |
+| `POST /scans` | Register a scan (project, data source, scanner); it starts as `queued` |
+| `GET /scans`, `GET /scans/{id}` | Scans, newest first, with status, attempts and the number of findings |
+| `PATCH /scans/{id}` | `queued -> running -> done` or `failed`; `failed -> queued` retries, at most 3 attempts |
+| `POST /scans/{id}/findings` | Store a batch of Findings, validated against `schemas/finding.schema.json` |
+| `GET /findings` | Stored findings; filter by `element`, `scan_id`, `scanner`, `location_kind`, `project`; page with `limit` and `offset` |
+
+The tables (`scans`, `findings`, `nodes`, `edges`) are created by migrations the API applies when it starts. To apply them by hand, run `datatrail migrate`. Without `DATATRAIL_DATABASE_URL` the API keeps everything in memory, which is handy for trying it out but is lost on restart.
+
+A walk-through with sample bodies is in [docs/demo/platform](../docs/demo/platform/README.md).
+
 ## Run the API without Docker
 
 ```powershell
