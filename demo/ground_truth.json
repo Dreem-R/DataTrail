@@ -1,0 +1,49 @@
+{
+  "note": "What was planted in each demo app, written by hand. tests/audit/test_audit_demo.py checks the audit against it.",
+  "paisapal": {
+    "stores": {
+      "kyc_documents": "stranger",
+      "profiles": "stranger",
+      "loan_overview": "stranger",
+      "files:kyc-docs": "stranger",
+      "bank_accounts": "member",
+      "loans": "safe",
+      "support_tickets": "safe",
+      "faqs": "safe"
+    },
+    "sinks": {
+      "Browser console": ["AADHAAR", "BANK_ACCOUNT", "IFSC", "PAN"],
+      "Server logs": ["PAN"],
+      "PostHog": ["EMAIL", "MOBILE", "NAME"],
+      "OpenAI": ["ADDRESS", "DOB", "NAME"],
+      "api.fastsms.example": ["MOBILE"],
+      "Meta WhatsApp": ["PAN"]
+    },
+    "master_key_file": "src/lib/admin.ts",
+    "must_not_flag": [
+      "the public marketing bucket",
+      "the anon key in .env.example",
+      "console.warn about a failed email check",
+      "console.log of a masked phone number",
+      "console.log of a loan amount"
+    ]
+  },
+  "tutornest": {
+    "stores": {
+      "students": "stranger",
+      "payments": "stranger",
+      "files:id-cards": "stranger",
+      "parents": "member",
+      "progress": "safe",
+      "courses": "safe"
+    },
+    "sinks": {
+      "Browser console": ["ADDRESS", "DOB", "EMAIL", "MOBILE", "NAME"],
+      "Google Analytics": ["DOB", "NAME"],
+      "Meta Pixel": ["MOBILE"],
+      "Google Gemini": ["DOB", "NAME"]
+    },
+    "master_key_file": null,
+    "must_not_flag": ["the Firebase web API key", "the avatars folder"]
+  }
+}

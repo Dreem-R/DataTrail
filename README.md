@@ -6,6 +6,26 @@ The scanner runs inside your network. Only metadata leaves it: element types, lo
 
 > Status: **Sprint 0 (Week 0).** The detectors, the PostgreSQL scanner, the Express code scanner, the platform `/health` API and the synthetic evaluation data are merged. See [ROADMAP.md](ROADMAP.md) for the plan.
 
+## DataTrail Audit: is this vibe-coded app leaking personal data?
+
+Apps built quickly on Supabase or Firebase talk to the database straight from the browser, so one missing rule makes every user's data public. DataTrail Audit takes such an app's code and:
+
+1. **Attacks it.** Rebuilds the database from its migrations in an in-memory PostgreSQL sandbox, fills it with made-up people, and tries to read everything as a stranger and as an ordinary user.
+2. **Follows the data** from form to function to table, log or outside company, across files.
+3. **Maps each problem to the DPDP Act** and Rules 2025, with the section and the highest penalty.
+4. **Writes the fix, applies it in the sandbox and attacks again** to show that the leak is closed and owners still see their own data.
+
+The audited app is never run and no live system is contacted.
+
+```powershell
+pip install -e ".[code,platform]"
+npm ci --prefix src/datatrail/audit/sandbox   # once; needs Node 20+
+datatrail audit-ui                            # then open http://127.0.0.1:8400
+datatrail audit demo/paisapal                 # or in the terminal
+```
+
+Two demo apps with planted problems are in [`demo/`](demo/). `python eval/policy_benchmark.py` reproduces the access benchmark. See [docs/audit.md](docs/audit.md) for the demo script, results and limits.
+
 ## Objectives
 
 1. Find personal data (Aadhaar, PAN, GSTIN, mobile numbers, email, card numbers and more) in PostgreSQL databases, Express/TypeScript code and logs.

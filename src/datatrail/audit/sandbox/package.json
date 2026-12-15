@@ -1,0 +1,7 @@
+{
+  "name": "datatrail-sandbox",
+  "private": true,
+  "type": "module",
+  "description": "In-memory Postgres that replays an app's Supabase migrations so DataTrail can attack them safely",
+  "dependencies": { "@electric-sql/pglite": "^0.6.3" }
+}

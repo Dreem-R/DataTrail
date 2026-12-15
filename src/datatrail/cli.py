@@ -120,6 +120,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="PostgreSQL URL (default: $DATATRAIL_DATABASE_URL)",
     )
 
+    audit = sub.add_parser(
+        "audit",
+        help="Audit a Supabase or Firebase app: attack a copy of its database, map it to DPDP",
+        description=(
+            "Rebuild the app's database in an in-memory sandbox with made-up people, try to "
+            "read it as a stranger, follow personal data through the code, and list the DPDP "
+            "duties at risk. The app is never run and no live system is contacted."
+        ),
+    )
+    audit.add_argument("path", type=Path, help="the app's folder")
+    audit.add_argument("--json", action="store_true", help="print the full report as JSON")
+    audit.add_argument("--fix", type=Path, help="write the fix files here and prove they work")
+
+    ui = sub.add_parser("audit-ui", help="Open the audit as a web app on this computer")
+    ui.add_argument("--port", type=int, default=8400, help="port to listen on (default 8400)")
+
     for name, help_text in STUBS.items():
         sub.add_parser(name, help=help_text)
     return parser
@@ -326,6 +342,47 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _audit(args: argparse.Namespace) -> int:
+    from datatrail.audit.engine import Audit
+
+    if not args.path.is_dir():
+        print(f"no such folder: {args.path}", file=sys.stderr)
+        return 2
+    job = Audit(args.path, emit=lambda stage, text: print(f"  {text}", file=sys.stderr))
+    report = job.run()
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        for i in report["issues"]:
+            place = f"  ({i['where'][0]['file']}:{i['where'][0]['line']})" if i["where"] else ""
+            print(f"{i['severity'].upper():<9} {i['title'].replace('`', '')}{place}")
+            print(f"{'':9} DPDP {i['duty']['cite']}")
+        for line in report["limits"]:
+            print(f"NOTE      {line.replace('`', '')}")
+    if args.fix and report["fixable"]:
+        proof = job.prove_fix()
+        for f in proof["files"]:
+            target = args.fix / f["name"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(f["text"], encoding="utf-8")
+            print(f"wrote {target}", file=sys.stderr)
+        print(f"{proof['closed']} of {len(proof['results'])} holes closed", file=sys.stderr)
+    return 1 if report["counts"]["critical"] else 0
+
+
+def _audit_ui(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+
+        from datatrail.audit.web import app
+    except ImportError:
+        print('audit-ui needs extras: pip install -e ".[code,platform]"', file=sys.stderr)
+        return 2
+    print(f"DataTrail Audit: http://127.0.0.1:{args.port}")
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
 def _migrate(args: argparse.Namespace) -> int:
     if not args.database_url:
         print("set --database-url or DATATRAIL_DATABASE_URL", file=sys.stderr)
@@ -366,6 +423,10 @@ def main(argv: list[str] | None = None) -> int:
         return _serve(args)
     if args.command == "migrate":
         return _migrate(args)
+    if args.command == "audit":
+        return _audit(args)
+    if args.command == "audit-ui":
+        return _audit_ui(args)
     print(f"`{args.command}` is not implemented yet: {STUBS[args.command]}", file=sys.stderr)
     return 2
 

@@ -36,6 +36,11 @@ jobs:
       - name: Install
         # Every module's extra, so no module's tests are silently skipped in CI.
         run: pip install -e ".[dev,db,code,platform,eval]"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the audit sandbox
+        run: npm ci --prefix src/datatrail/audit/sandbox
       - name: Lint
         run: ruff check .
       - name: Format
@@ -48,7 +53,7 @@ jobs:
         # A test that skips because an extra or the test database is missing in CI
         # would hide a broken module, so treat that as a failure.
         run: |
-          if grep -E "^SKIPPED .*(could not import|DATATRAIL_TEST_DSN)" pytest.log; then
+          if grep -E "^SKIPPED .*(could not import|DATATRAIL_TEST_DSN|sandbox:)" pytest.log; then
             echo "::error::Tests were skipped for a missing dependency or database (listed above)."
             exit 1
           fi
