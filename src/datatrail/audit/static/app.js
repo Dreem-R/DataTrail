@@ -55,13 +55,17 @@ async function setup() {
 
 function show(id) {
   for (const x of ["start", "progress", "report"]) $(x).hidden = x !== id;
+  const away = $("scene").hidden;
+  $("scene").hidden = id === "report";
+  $("story").hidden = id !== "start";
+  if (id !== "report") goHome(away);
   $("tabs").hidden = id !== "report";
   scrollTo(0, 0);
 }
 
 async function start(source, name) {
   $("formerror").hidden = true;
-  $("progresstitle").textContent = `Auditing ${name || source.replace(/^https:\/\/github\.com\//, "")}`;
+  $("progresstitle").textContent = `On the case: ${name || source.replace(/^https:\/\/github\.com\//, "")}`;
   $("appname").textContent = "";
   $("log").replaceChildren();
   show("progress");
@@ -224,6 +228,7 @@ function proofView() {
     return h("div.meter", {}, bar, h("b", {}, r.unit.startsWith("people") ? `${n} people` : n ? "open" : "closed"));
   };
   return h("section.proof", {},
+    all ? h("div.stamp", { "aria-hidden": "true" }, "Case closed") : null,
     h("h2", {}, all ? `${attacked ? "Same attack, nothing stolen" : "Same tests on the new rules"}: all ${proof.closed} holes closed`
       : `${proof.closed} of ${proof.results.length} holes closed. The rest need a person to decide.`),
     h("div.colhead", {}, h("span", {}, "Where"), h("span", {}, "Before the fix"), h("span", {}, "After the fix"), h("span", {}, "Does the app still work?")),
@@ -257,7 +262,7 @@ function mapView() {
     h("div.legend", {},
       h("span", { style: "--c:var(--thread)" }, "Open to strangers"),
       h("span", { style: "--c:var(--amber)" }, "Open to members, or in a log"),
-      h("span", { style: "--c:#4356a5" }, "Another company"),
+      h("span", { style: "--c:var(--outer)" }, "Another company"),
       h("span", { style: "--c:var(--safe)" }, "Protected")));
   if (!g.links.length) return [head, h("div.trail", {}, h("p", {}, "We found no personal data moving through this app’s code."))];
 
@@ -406,6 +411,114 @@ function dutiesView() {
       h("thead", {}, h("tr", {}, ...["Duty", "Act and Rules", "In this app", "Highest penalty"].map((t) => h("th", { scope: "col" }, t)))),
       h("tbody", {}, ...rows))), limits()];
 }
+
+// ------------------------------------------------------------------ scene
+
+// Made-up people for the glass. No real Aadhaar number starts with 0 or 1.
+const CITY = [
+  ["Ananya Reddy", "0232 0351 9203"], ["Rohan Khan", "PAN AAAPZ0000Q"], ["Priya Verma", "born 14 Mar 1998"],
+  ["Arjun Naidu", "1117 7719 9639"], ["Kavya Menon", "kavya@example.com"], ["Vikram Rao", "UPI vikram@okbank"],
+  ["Meera Iyer", "0986 1679 2338"], ["Imran Shaikh", "A/c 000111222333"], ["Tenzin Dorjee", "1469 7447 3546"],
+  ["Zoya Das", "12, Hill Road"], ["Joseph Thomas", "0030 1594 9418"],
+];
+$("truth").replaceChildren(...Array.from({ length: 48 }, (_, row) =>
+  h("p", { style: `--shift:${-((row * 137) % 310)}px` }, ...Array.from({ length: 11 }, (_, i) => {
+    const [who, what] = CITY[(row * 4 + i) % CITY.length];
+    return [`${who} `, h("b", {}, what), "   "];
+  }).flat())));
+
+// The glass has weight: it glides to the pointer, and glides back to the detective's hand.
+// This runs even when the system asks for less motion: it is short and your own hand starts it.
+// Everything that moves by itself (fog, stamp, footprints) does follow that setting.
+const glass = { x: 0, y: 0, r: 0, turn: 0 }, speed = { x: 0, y: 0, r: 0, turn: 0 };
+let goal = null, last = 0, frame = 0;
+
+function inHand() {
+  const man = $("detective"), w = man.offsetWidth;
+  return w && { x: man.offsetLeft + 0.173 * w, y: man.offsetTop + 0.3295 * man.offsetHeight, r: 0.122 * w, turn: -22 };
+}
+function place() {
+  $("truth").style.cssText = `--lx:${glass.x}px;--ly:${glass.y}px;--r:${glass.r}px`;
+  $("lens").style.transform = `translate(${glass.x}px, ${glass.y}px) scale(${glass.r / 100})`;
+  $("handle").setAttribute("transform", `rotate(${glass.turn})`);
+}
+function land() {
+  Object.assign(glass, goal);
+  for (const k in speed) speed[k] = 0;
+  if (!$("scene").classList.contains("held")) $("scene").classList.remove("out");
+  place();
+}
+function glide(now) {
+  const held = $("scene").classList.contains("held");
+  const pull = held ? 420 : 34, drag = 2 * Math.sqrt(pull) * (held ? 0.95 : 0.88);
+  let time = Math.min((now - last) / 1000, 0.25);
+  last = now;
+  for (; time > 0; time -= 0.008) {
+    const dt = Math.min(time, 0.008);
+    for (const k in glass) {
+      const swing = k === "turn" ? Math.max(-26, Math.min(26, speed.x * 0.022)) : 0;
+      speed[k] += ((goal[k] + swing - glass[k]) * pull - speed[k] * drag) * dt;
+      glass[k] += speed[k] * dt;
+    }
+  }
+  const left = Math.hypot(goal.x - glass.x, goal.y - glass.y), pace = Math.hypot(speed.x, speed.y);
+  if (!held && left < 12) $("scene").classList.remove("out"); // his fingers close over the handle
+  if (left < 0.6 && pace < 8 && Math.abs(goal.turn - glass.turn) < 0.6) {
+    frame = 0;
+    return land();
+  }
+  place();
+  frame = requestAnimationFrame(glide);
+}
+function moveTo(to, jump) {
+  if (!to) return;
+  goal = to;
+  if (jump) return land();
+  if (frame) return;
+  last = performance.now();
+  frame = requestAnimationFrame(glide);
+}
+function goHome(jump) {
+  $("scene").classList.remove("held");
+  moveTo(inHand(), jump === true);
+}
+$("scene").addEventListener("pointermove", (e) => {
+  const box = $("truth").getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  // he takes it back only where you need your own pointer: the box and the buttons
+  if (y < 0 || e.target.closest("input, button")) return goHome();
+  $("scene").classList.add("held", "out", "used");
+  moveTo({ x, y, r: 104, turn: -32 });
+});
+$("scene").addEventListener("pointerleave", goHome);
+const settle = () => goHome(!$("scene").classList.contains("out"));
+$("detective").addEventListener("load", settle);
+addEventListener("resize", settle);
+goHome(true);
+
+// 21 front doors. Five swing open when the street comes into view.
+const OPEN = new Set([3, 8, 12, 15, 19]), PAINT = ["#2f2f30", "#69482b", "#565d64", "#4f7089"];
+$("doors").append(...Array.from({ length: 21 }, (_, i) => {
+  const open = OPEN.has(i), line = { stroke: "#2f2f30", "stroke-width": 1.6, "stroke-linejoin": "round" };
+  const path = (d, fill, more = line) => s("path", { d, fill, ...more });
+  const frame = s("svg", { viewBox: "0 0 60 112" },
+    path("M4 112V30a26 26 0 0 1 52 0v82z", "#fafaf6"),
+    path("M11 31a19 19 0 0 1 38 0z", open ? "#e9a9a0" : i % 3 ? "#b2c8d8" : "#f1dcb6"),
+    path("M30 31V12M30 31L16.500 17.500M30 31L43.500 17.500", "none", { ...line, "stroke-width": 1.2 }),
+    path("M11 35h38v71H11z", "#8d1420"));
+  if (open) frame.append( // a lit hallway: ceiling, far wall, floor
+    path("M11 35h38L41 46H24z", "#6f0f19", {}), path("M24 46h17v46H24z", "#c93a42", {}),
+    path("M41 46l8-11v71l-8-14z", "#a31b27", {}), path("M24 92h17l8 14H11z", "#e58a80", {}),
+    path("M11 35h38v71H11z", "none"));
+  frame.append(path("M2 106h56v6H2z", open ? "#f0b9b0" : "#d9dcd9"));
+  const leaf = s("svg", { viewBox: "0 0 38 71" },
+    path("M0 0h38v71H0z", PAINT[i % 4]),
+    path("M5 5h11.500v24H5zM21.500 5H33v24H21.500zM5 41h11.500v24H5zM21.500 41H33v24H21.500z", "#ffffff14", { stroke: "#ffffff80", "stroke-width": 1.1 }),
+    path("M13 33.500h12v3H13z", "#e2bf98", { stroke: "#2f2f30", "stroke-width": 0.7 }),
+    s("circle", { cx: 34, cy: 36, r: 1.8, fill: "#e2bf98" }));
+  return h(`div.door${open ? ".open" : ""}`, {}, frame,
+    h("div.leaf", { style: `transition-delay:${0.25 + [...OPEN].indexOf(i) * 0.16}s` }, leaf));
+}));
+new IntersectionObserver(([seen]) => $("doors").classList.toggle("in", seen.isIntersecting), { threshold: 0.45 }).observe($("doors"));
 
 // ----------------------------------------------------------------- wiring
 

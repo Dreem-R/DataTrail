@@ -13,13 +13,13 @@ The demo apps need no internet. Only a GitHub link does.
 
 | Do | Say |
 |---|---|
-| Show the start screen | "Anyone can now build an app with AI in a weekend. Many use Supabase or Firebase, where the browser talks straight to the database. One missing rule and every user's data is public. PaisaPal is a small loan app we wrote with typical mistakes." |
+| On the start screen, move the mouse over the city: the magnifying glass follows and shows hidden records | "Anyone can now build an app with AI in a weekend. Many use Supabase or Firebase, where the browser talks straight to the database. One missing rule and every user's data is public. PaisaPal is a small loan app we wrote with typical mistakes." |
 | Click **PaisaPal** | "DataTrail only has the code. It is rebuilding the app's database in a sandbox, filling it with 25 made-up people, and now it is trying to steal their data." |
 | **Attack** tab | "Not logged in, no password, and these are Aadhaar and PAN numbers. This is not a warning. It is the result of a real query. And look at `loans` and `support_tickets`: those are written correctly, so it leaves them alone." |
 | **Data map**, click **Browser console** | "The Aadhaar number is typed in one file, passed to a second, and printed in a third. We follow it the whole way." |
 | **DPDP duties** | "Each problem is tied to the section of the Act. For weak security the penalty can go up to 250 crore rupees. These duties apply from 13 May 2027." |
 | **Attack**, then **Fix it and attack again** | "It writes the fix, applies it, and repeats the same attack. 25 people's records before, zero after, and the owners can still see their own data." |
-| Stop on the before and after table | "A warning says something may be wrong. We prove it, fix it, and prove the fix." |
+| Stop on the before and after table and the **Case closed** stamp | "A warning says something may be wrong. We prove it, fix it, and prove the fix." |
 
 If there is time, open **TutorNest**: a Firebase app that sends children's details to Google Analytics and Meta, which section 9(3) is about.
 
